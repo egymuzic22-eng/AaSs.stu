@@ -1,0 +1,27 @@
+{
+ "name": "AS STU — استوديو صوت",
+ "short_name": "AS STU",
+ "description": "استوديو تسجيل وإنتاج صوت على الموبايل",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "ar",
+ "dir": "rtl",
+ "background_color": "#0e1013",
+ "theme_color": "#0e1013",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
