@@ -152,6 +152,28 @@ body.por #tb{background:linear-gradient(#191e24,#12161a);border-top:1px solid rg
 .wti{display:flex;align-items:center;gap:8px}.wti svg{width:18px;height:18px;color:#c4b5fd}
 .heads button svg{width:20px;height:20px;display:block;margin:0 auto 3px}
 .win .kara{min-height:120px;margin:0 0 10px}.win .kara .cur{font-size:1.6rem}
+
+.wl-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(4,4,10,.74);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:20px;direction:ltr;animation:wlFade .25s ease}
+.wl-card{position:relative;width:100%;max-width:380px;padding:30px 22px 24px;border-radius:28px;text-align:center;background:radial-gradient(120% 70% at 50% -10%,rgba(168,85,247,.28),transparent 60%),radial-gradient(80% 60% at 100% 110%,rgba(34,211,238,.14),transparent 60%),#14141d;border:1px solid rgba(168,85,247,.35);box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 24px 70px rgba(0,0,0,.65),0 0 60px rgba(168,85,247,.18);animation:wlPop .45s cubic-bezier(.2,1.2,.3,1);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f3f2f8}
+.wl-wave{display:flex;justify-content:center;align-items:center;gap:4px;height:34px;margin-bottom:14px}
+.wl-wave i{width:4px;border-radius:4px;height:10px;background:linear-gradient(#22d3ee,#a855f7,#ec4899);animation:wlBar 1.1s ease-in-out infinite}
+.wl-wave i:nth-child(2){animation-delay:.1s}.wl-wave i:nth-child(3){animation-delay:.2s}.wl-wave i:nth-child(4){animation-delay:.3s}.wl-wave i:nth-child(5){animation-delay:.4s}.wl-wave i:nth-child(6){animation-delay:.5s}.wl-wave i:nth-child(7){animation-delay:.6s}
+.wl-title{margin:0;font-size:27px;font-weight:800}
+.wl-title b{background:linear-gradient(90deg,#22d3ee,#a855f7 55%,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wl-sub{margin:6px 0 22px;font-size:14px;color:#9a98ab}
+.wl-opts{display:flex;flex-direction:column;gap:10px}
+.wl-opt{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;cursor:pointer;text-align:left;background:rgba(255,255,255,.05);color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);transition:transform .15s,background .15s}
+.wl-opt:active{transform:scale(.97);background:rgba(255,255,255,.1)}
+.wl-opt:disabled{opacity:.4;pointer-events:none}
+.wl-ico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:rgba(255,255,255,.07)}
+.wl-txt{flex:1;min-width:0}.wl-txt strong{display:block;font-size:16px;font-weight:700}
+.wl-txt small{display:block;margin-top:2px;font-size:12px;color:#8f8da1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-chev{color:#6d6b80;font-size:20px}
+.wl-opt.main{background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(168,85,247,.28));border-color:rgba(34,211,238,.5);box-shadow:0 0 24px rgba(34,211,238,.18)}
+.wl-opt.main .wl-ico{background:rgba(34,211,238,.2)}.wl-opt.rec .wl-ico{background:rgba(236,72,153,.18)}
+@keyframes wlFade{from{opacity:0}to{opacity:1}}
+@keyframes wlPop{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes wlBar{0%,100%{height:8px}50%{height:32px}}
 </style></head><body>
 <div id="err" hidden></div>
 <script>window.addEventListener('error',function(e){var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='⚠️ خطأ: '+e.message+(e.lineno?' (سطر '+e.lineno+')':'')}});</script>
@@ -172,6 +194,7 @@ body.por .bt2 button{height:40px!important;min-height:0!important;padding:2px 9p
 </div>
 <nav class="tr2" id="tabs">
 <button data-w="beat"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="8.5" rx="7.5" ry="3"/><path d="M4.5 8.5v7c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-7"/><path d="M7 3.5l3 3.2M17 3.5l-3 3.2"/></svg></i><span>Drums</span></button>
+<button id="bpmTab"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8l-2-16h-4z"/><path d="M12 17l4-9"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/></svg></i><span>BPM</span></button>
 <button data-w="lyr"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5h14M5 11.5h14M5 16.5h8"/><path d="M17 15v4.5M14.75 17.25h4.5"/></svg></i><span>الكلمات</span></button>
 <button data-w="rec"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></i><span>التسجيل</span></button>
 <button data-w="mix"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2.2" fill="currentColor"/><circle cx="12" cy="15" r="2.2" fill="currentColor"/><circle cx="18" cy="8" r="2.2" fill="currentColor"/></svg></i><span>الميكسر</span></button>
@@ -198,7 +221,7 @@ body.por .bt2 button{height:40px!important;min-height:0!important;padding:2px 9p
 <div id="rowEd"></div>
 <div class="row2"><button class="btn alt" id="seqRnd">🎲 عشوائي</button><button class="btn alt" id="seqClr">🗑 مسح الكل</button><button class="btn alt" id="seqRst">↺ الباترن الأصلي</button></div>
 <label>Swing (ترجيح الإيقاع) <output id="swo">0</output>%</label><input type="range" id="swing" min="0" max="60" value="0">
-<label>السرعة <output id="bpmo">100</output> BPM</label><input type="range" id="bpm" min="60" max="180" value="100">
+<div hidden><label>السرعة <output id="bpmo">100</output> BPM</label><input type="range" id="bpm" min="40" max="240" value="100"></div><div class="kh">السرعة (BPM) مستقلة · اضغط زرار BPM فوق</div>
 <div class="row"><button class="btn" id="beatBtn">▶ تشغيل الإيقاع</button></div>
 <label class="chk"><input type="checkbox" id="beatMix" checked> دمج الإيقاع في الملف المحفوظ</label></div>
 <div class="win" id="w-lyr" data-t="الكلمات (كاريوكي)" data-i="lyr" hidden>
@@ -596,7 +619,7 @@ function meterLoop(){const nw=performance.now(),mw=$('w-mix');if(document.hidden
 const d=m>0?20*Math.log10(m):-99,l=Math.max(0,Math.min(1,(d+60)/65)),key=id+k;lv[key]=Math.max(l,(lv[key]||0)-.02);if(mEl[id])mEl[id][k].style.height=(100-lv[key]*100)+'%';pkUp(id,d)});requestAnimationFrame(meterLoop)}
 renderMixer();renderPanel();meterLoop();
 $('styles').innerHTML=Object.keys(STY).map(k=>`<button class="chip${k===style?' on':''}" data-s="${k}">${STY[k].n}</button>`).join('');
-$('styles').onclick=e=>{const k=e.target.dataset.s;if(!k)return;style=k;$('bpm').value=STY[k].bpm;$('bpmo').textContent=STY[k].bpm;[...$('styles').children].forEach(b=>b.classList.toggle('on',b.dataset.s===k))};
+$('styles').onclick=e=>{const k=e.target.dataset.s;if(!k)return;style=k;[...$('styles').children].forEach(b=>b.classList.toggle('on',b.dataset.s===k))};
 $('bpm').oninput=()=>$('bpmo').textContent=$('bpm').value;$('lat').oninput=()=>$('lato').textContent=$('lat').value;
 
 $('beatBtn').onclick=()=>beatOn?stopBeat():startBeat();$('lyr').oninput=()=>{if(!beatOn)kLoop()};
@@ -711,7 +734,7 @@ document.querySelectorAll('.win').forEach(el=>{const t=document.createElement('d
 t.onpointerdown=e=>{if(e.target.className==='wx'||mode==='por'&&!rotated&&innerWidth<=innerHeight)return;front(el);const q0=lp(e),dx=q0.x-(parseFloat(el.style.left)||0),dy=q0.y-(parseFloat(el.style.top)||0);t.setPointerCapture(e.pointerId);
 t.onpointermove=ev=>{const q=lp(ev);el.style.left=Math.max(0,Math.min(SWd-60,q.x-dx))+'px';el.style.top=Math.max(40,Math.min(SHd-40,q.y-dy))+'px'};t.onpointerup=()=>{t.onpointermove=null}};
 t.querySelector('.wx').onclick=()=>toggleWin(el.id.slice(2),false);el.addEventListener('pointerdown',()=>front(el))});
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pc)return;if(b.id==='rollTab'){try{openRoll()}catch(err){toast('تعذّر فتح البيانو رول: '+err.message)}return}toggleWin(b.dataset.w)};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pc)return;if(b.id==='bpmTab'){openBpm();return}if(b.id==='rollTab'){try{openRoll()}catch(err){toast('تعذّر فتح البيانو رول: '+err.message)}return}toggleWin(b.dataset.w)};
 $('heads').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='v'){toggleWin('mix',true);const ln=+b.dataset.lane||0,s=document.querySelector('.strip[data-id="'+(ln?'v'+(ln+1):'v')+'"]');if(s)s.click()}else toggleWin(k==='mel'?'key':k,true)};
 const updTb=()=>{$('tbBpm').textContent=$('bpm').value;$('tbSt').textContent=STY[style].n};
 $('bpm').addEventListener('input',()=>{updTb();drawPL()});window.addEventListener('resize',()=>{});$('styles').addEventListener('click',()=>setTimeout(()=>{updTb();drawPL()},0));
@@ -883,7 +906,7 @@ case 'sbass':L=lp(f*4,4);osc('sawtooth',f/2,0,.35,L);osc('sine',f/2,0,.4);L.freq
 case 'b808':{const bf=f>220?f/4:f/2,o=c.createOscillator(),w=ws(c,3),l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=1000;o.frequency.setValueAtTime(bf*1.06,t);o.frequency.exponentialRampToValueAtTime(bf,t+.06);o.connect(w);w.connect(l);l.connect(out);O.push(o);end=AD(.6,.004,.7);break}
 default:{L=lp(Math.min(14000,f*14));[[1,.5],[2,.22],[3,.1],[4,.05],[5,.03]].forEach(([h,a],i)=>osc('sine',f*h,i?2*i:0,a,L));L.frequency.setTargetAtTime(f*2.5,t,.3);vNz(c,out,t,.06,.015,'bandpass',2000,1);end=AD(.45,.003,.35+90/f)}}
 O.forEach(o=>{o.start(t);o.stop(end+.05)});return{stop(){O.forEach(o=>{try{o.stop()}catch(e){}})}}}
-var _melNote=melNote;melNote=function(c,dst,t,d,m){return INST==='classic'?_melNote(c,dst,t,d,m):playInst(c,dst,t,d,m)};
+var _melNote=melNote;melNote=function(c,dst,t,d,m){const k=melody&&melody.inst;return (INST==='classic'||(k&&k!=='piano'))?_melNote(c,dst,t,d,m):playInst(c,dst,t,d,m)};
 const INS={piano:'🎹 Acoustic Piano',epiano:'🎹 Electric Piano',pluck:'✨ Pluck',guitar:'🎸 Guitar',pad:'🌫 Pad',strings:'🎻 Strings',brass:'🎺 Brass',flute:'🪈 Flute',bell:'🔔 Bells',lead:'⚡ Synth Lead',sbass:'🎸 Synth Bass',b808:'🔊 808 Bass',classic:'📻 Classic (القديم)'};
 function setKit(k){KIT=k;$('kitSel').value=k;[...$('kits').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
 function kitPrev(){AC();const t=ctx.currentTime+.05,b=60/+$('bpm').value/2,ds=id=>(mx&&mx.ins[RW.find(r=>r.id===id).ch])||ctx.destination;['kick','hat','snare','hat','kick','kick','snare','ohat'].forEach((id,i)=>hit2(ctx,ds(id),nzOf(ctx),id,0,t+i*b,.9,0))}
@@ -992,7 +1015,7 @@ else if(b.dataset.p!=null)PAT.pi=+b.dataset.p;
 PAT.rows=PAT.bank[PAT.pi];renderSeq();drawPL()}})();
 /* ---- Piano Roll ---- */
 function openRoll(){AC();if(!melody)melody={notes:[],bars:4};if(!melody.inst)melody.inst='piano';const LOW=36,HI=84,RHt=22,KW=46;let BP=56,len=1,drag=null;
-const o=ovShell('rollOv','🎹 بيانو رول','<select data-i style="'+SS+'">'+MIG.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</optgroup>').join('')+'</select><select data-b style="'+SS+'"><option value="4">4 موازين</option><option value="8">8 موازين</option><option value="16">16 ميزان</option></select><button data-pl style="'+BS+'">▶</button><button data-z1 style="'+BS+'">－</button><button data-z2 style="'+BS+'">＋</button><button data-cl style="'+BS+'">🗑</button><button data-hum style="flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#7c3aed,#db2777);border:0;color:#fff;font:800 17px system-ui,sans-serif;padding:12px;border-radius:14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12c2.5-3.2 5-3.6 6.6-2.1.8.7 1.8.7 2.6 0C13.3 8.4 15.8 8.8 18.3 12"/><path d="M2.5 12c3.2 5 12.6 5 15.8 0"/><path d="M2.5 12h15.8"/><path d="M22 3v6"/><circle cx="20.2" cy="9.4" r="1.8" fill="currentColor"/></svg><span>Huuum</span><span style=\"font-weight:400;font-size:12px;opacity:.9\">دندن اللحن</span></button>');
+const o=ovShell('rollOv','🎹 بيانو رول','<select data-i style="'+SS+'">'+MIG.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</optgroup>').join('')+'</select><select data-b style="'+SS+'"><option value="4">4 موازين</option><option value="8">8 موازين</option><option value="16">16 ميزان</option></select><button data-pl style="'+BS+'">▶</button><button data-hand style="'+BS+'">✏️</button><button data-bp style="'+BS+'">BPM</button><button data-z1 style="'+BS+'">－</button><button data-z2 style="'+BS+'">＋</button><button data-cl style="'+BS+'">🗑</button><input data-sx type="range" min="0" max="1000" value="0" style="flex:1 1 100%;direction:ltr;margin:2px 0"><button data-hum style="flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#7c3aed,#db2777);border:0;color:#fff;font:800 17px system-ui,sans-serif;padding:12px;border-radius:14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12c2.5-3.2 5-3.6 6.6-2.1.8.7 1.8.7 2.6 0C13.3 8.4 15.8 8.8 18.3 12"/><path d="M2.5 12c3.2 5 12.6 5 15.8 0"/><path d="M2.5 12h15.8"/><path d="M22 3v6"/><circle cx="20.2" cy="9.4" r="1.8" fill="currentColor"/></svg><span>Huuum</span><span style=\"font-weight:400;font-size:12px;opacity:.9\">دندن اللحن</span></button>');
 const body=o.querySelector('[data-body]'),si=o.querySelector('[data-i]'),sb=o.querySelector('[data-b]'),pl=o.querySelector('[data-pl]');si.value=melody.inst;sb.value=String(melody.bars);if(![4,8,16].includes(melody.bars)){sb.insertAdjacentHTML('afterbegin','<option value="'+melody.bars+'">'+melody.bars+' موازين</option>');sb.value=String(melody.bars)}
 const dpr=Math.min(2,window.devicePixelRatio||1),H=(HI-LOW+1)*RHt;body.innerHTML='<div data-w style="display:flex;position:relative"><canvas data-k style="position:sticky;left:0;z-index:2;touch-action:pan-x pan-y;flex:none"></canvas><canvas data-g style="touch-action:none;flex:none"></canvas><div data-ph style="position:absolute;top:0;bottom:0;width:2px;background:#ef4444;display:none;pointer-events:none;z-index:3"></div></div>';
 const wr=body.querySelector('[data-w]'),kc=body.querySelector('[data-k]'),gc=body.querySelector('[data-g]'),ph=body.querySelector('[data-ph]'),NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],blk=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
@@ -1005,10 +1028,10 @@ g.fillStyle=b?'#171b20':'#1d232a';g.fillRect(0,y,W,RHt-1)}
 for(let t=0;t<=maxT()*4;t++){const x=t*BP/4+.5,bar=t%16===0,beat=t%4===0;g.strokeStyle=bar?'#566574':beat?'#33404c':'#222a32';g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
 melody.notes.forEach(n=>{const x=n.t*BP+1,y=(HI-Math.round(n.m))*RHt+1,w=Math.max(4,n.d*BP-2);if(y<0||y>H)return;g.fillStyle='#8b5cf6';g.fillRect(x,y,w,RHt-2);g.strokeStyle='#c4b5fd';g.strokeRect(x+.5,y+.5,w-1,RHt-3);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+w-5,y+3,2,RHt-8)})}
 const PIANO_LBL=1,pos=e=>{const r=gc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hit=(x,y)=>{const m=HI-Math.floor(y/RHt);return melody.notes.slice().reverse().find(n=>Math.round(n.m)===m&&x>=n.t*BP&&x<=(n.t+n.d)*BP)},commitMel=()=>{melody.notes.sort((a,b)=>a.t-b.t);try{btInfoUpd()}catch(e){}drawPL()};
-gc.onpointerdown=e=>{const[x,y]=pos(e),m=HI-Math.floor(y/RHt);if(m<LOW||m>HI)return;const n=hit(x,y);if(n){const edge=(n.t+n.d)*BP-x<14&&n.d*BP>26;drag={n,mode:edge?'rs':'mv',x0:x,y0:y,t0:n.t,d0:n.d,m0:Math.round(n.m),moved:0,del:!edge};if(!edge)prev(Math.round(n.m))}
+gc.onpointerdown=e=>{if(hand)return;const[x,y]=pos(e),m=HI-Math.floor(y/RHt);if(m<LOW||m>HI)return;const n=hit(x,y);if(n){const edge=(n.t+n.d)*BP-x<14&&n.d*BP>26;drag={n,mode:edge?'rs':'mv',x0:x,y0:y,t0:n.t,d0:n.d,m0:Math.round(n.m),moved:0,del:!edge};if(!edge)prev(Math.round(n.m))}
 else{const t=Math.max(0,Math.min(maxT()-.25,snap(x/BP))),nn={t,d:Math.min(len,maxT()-t),m};melody.notes.push(nn);prev(m);drag={n:nn,mode:'rs',x0:x,y0:y,d0:nn.d,moved:0,isnew:1}}
-gc.setPointerCapture(e.pointerId);draw()};
-gc.onpointermove=e=>{const d=drag;if(!d)return;const[x,y]=pos(e),dx=x-d.x0;if(Math.abs(dx)>6||Math.abs(y-d.y0)>RHt*.6)d.moved=1;
+gc.setPointerCapture(e.pointerId);lastE={clientX:e.clientX,clientY:e.clientY};edgeLoop();draw()};
+gc.onpointermove=e=>{const d=drag;if(!d)return;lastE={clientX:e.clientX,clientY:e.clientY};const[x,y]=pos(e),dx=x-d.x0;if(Math.abs(dx)>6||Math.abs(y-d.y0)>RHt*.6)d.moved=1;
 if(d.mode==='rs'){d.n.d=Math.max(.25,Math.min(maxT()-d.n.t,snap(d.d0+dx/BP)))}
 else if(d.moved){d.n.t=Math.max(0,Math.min(maxT()-d.n.d,snap(d.t0+dx/BP)));const m2=HI-Math.floor(y/RHt);if(m2>=LOW&&m2<=HI&&m2!==Math.round(d.n.m)){d.n.m=m2;prev(m2)}}draw()};
 gc.onpointerup=gc.onpointercancel=()=>{const d=drag;drag=null;if(!d)return;if(!d.moved&&d.del)melody.notes=melody.notes.filter(n=>n!==d.n);else if(d.isnew)len=d.n.d;commitMel();draw()};
@@ -1018,8 +1041,14 @@ sb.onchange=()=>{melody.bars=+sb.value;melody.notes=melody.notes.filter(n=>n.t<m
 o.querySelector('[data-z1]').onclick=()=>{BP=Math.max(24,BP-12);draw()};o.querySelector('[data-z2]').onclick=()=>{BP=Math.min(140,BP+12);draw()};
 o.querySelector('[data-cl]').onclick=()=>chooser('مسح كل نغمات البيانو رول؟',[['🗑 امسح',()=>{melody.notes=[];commitMel();draw()}]]);
 pl.onclick=()=>{try{AC();beatOn?stopBeat():startBeat()}catch(e){toast('تعذّر التشغيل: '+e.message)}};o.querySelector('[data-hum]').onclick=()=>humOpen(()=>{if(![...sb.options].some(x=>+x.value===melody.bars))sb.insertAdjacentHTML('afterbegin','<option value="'+melody.bars+'">'+melody.bars+' موازين</option>');sb.value=String(melody.bars);commitMel();draw()});
+const hb=o.querySelector('[data-hand]'),sx=o.querySelector('[data-sx]');let hand=0,prog=0,uT=0,lastE=null,autoOn=0;
+const setHand=v=>{hand=v;hb.textContent=hand?'✋':'✏️';hb.style.borderColor=hand?'#f59e0b':'#2f3a44';gc.style.touchAction=hand?'auto':'none';toast(hand?'✋ وضع التحريك: اسحب بإصبعك يمين وشمال':'✏️ وضع الرسم: اضغط لإضافة نوتة')};hb.onclick=()=>setHand(hand?0:1);
+o.querySelector('[data-bp]').onclick=()=>openBpm();
+sx.oninput=()=>{uT=Date.now();body.scrollLeft=sx.value/1000*Math.max(0,body.scrollWidth-body.clientWidth)};
+body.addEventListener('scroll',()=>{if(!prog)uT=Date.now();prog=0;const m=body.scrollWidth-body.clientWidth;sx.value=m>0?body.scrollLeft/m*1000:0},{passive:true});
+const edgeLoop=()=>{if(autoOn)return;autoOn=1;const f=()=>{if(!drag){autoOn=0;return}const r=body.getBoundingClientRect();let dx=0;if(lastE.clientX>r.right-44)dx=14;else if(lastE.clientX<r.left+KW+44)dx=-14;if(dx){const b0=body.scrollLeft;body.scrollLeft=b0+dx;if(body.scrollLeft!==b0)gc.onpointermove(lastE)}requestAnimationFrame(f)};requestAnimationFrame(f)};
 draw();const ns=melody.notes.length?melody.notes.reduce((a,n)=>a+n.m,0)/melody.notes.length:66;body.scrollTop=Math.max(0,(HI-ns)*RHt-body.clientHeight/2);
-(function loop(){if(!o.isConnected)return;pl.textContent=beatOn?'■':'▶';if(beatOn&&melSt&&ctx){const b=(ctx.currentTime-melSt.t0)/melSt.bsec;if(b>=0){ph.style.display='block';ph.style.left=(KW+(b%maxT())*BP)+'px'}}else ph.style.display='none';requestAnimationFrame(loop)})()}
+(function loop(){if(!o.isConnected)return;pl.textContent=beatOn?'■':'▶';if(beatOn&&melSt&&ctx){const b=(ctx.currentTime-melSt.t0)/melSt.bsec;if(b>=0){ph.style.display='block';{const px=KW+(b%maxT())*BP;ph.style.left=px+'px';if(!drag&&Date.now()-uT>2500&&(px<body.scrollLeft+KW||px>body.scrollLeft+body.clientWidth-30)){prog=1;body.scrollLeft=Math.max(0,px-KW-40)}}}}else ph.style.display='none';requestAnimationFrame(loop)})()}
 /* ---- Automation ---- */
 function auVal(p,b){if(!p||!p.length)return null;if(b<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(b<=p[i][0]){const a=p[i-1],c=p[i],f=(b-a[0])/Math.max(1e-6,c[0]-a[0]);return a[1]+(c[1]-a[1])*f}return p[p.length-1][1]}
 function schedAuto(M,at,o){const au=PAT.au;if(!au)return;const bs=barSec(),b0=o/bs;for(const id in au){['vol','pan'].forEach(k=>{const pts=au[id]&&au[id][k];if(!pts||!pts.length)return;const ch=ST.ch.find(c=>c.id===id),n=id==='m'?null:M.nodes[id];let prm=null,base=1;if(k==='vol'){if(id==='m'){prm=M.mg.gain;base=gOf(ST.m.p)}else if(n&&ch){prm=n.f.gain;base=effG(ch)}}else if(n)prm=n.pn.pan;if(!prm)return;try{prm.cancelScheduledValues(at)}catch(e){}prm.setValueAtTime(base*(k==='vol'?auVal(pts,b0):1)*(k==='vol'?1:0)+(k==='pan'?auVal(pts,b0):0),at);pts.forEach(([b,v])=>{if(b>b0)prm.linearRampToValueAtTime(k==='vol'?base*v:v,at+(b-b0)*bs)})})}}
@@ -1050,7 +1079,8 @@ const sid=o=>{if(!o)return 0;if(!SID.has(o))SID.set(o,++sidn);return SID.get(o)}
 function autoSig(){return clips.map(c=>[c.id,c.t.toFixed(3),c.lane,c.a,c.b,sid(c.src),c.g||0,c.fi||0,c.fo||0].join(':')).join(',')+'|'+JSON.stringify(PAT)+'|'+(melody?JSON.stringify(melody):'')+'|'+(btBuf?btBuf.length:0)+'|'+JSON.stringify(ST)+'|'+$('bpm').value+'|'+$('lyr').value}
 async function autoNow(){if(autoBusy)return;if(!(clips.length||(PAT.on&&PAT.on.length)||melody||btBuf))return;const sg=autoSig();if(sg===autoLast)return;autoBusy=1;try{await projSave(AUTO,true);autoLast=sg;const r=$('ready');if(r){const o=r.textContent;r.textContent='💾 اتحفظ تلقائي';setTimeout(()=>{if(r.textContent==='💾 اتحفظ تلقائي')r.textContent=o},1800)}}catch(e){}autoBusy=0}
 setInterval(autoNow,20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoNow()});window.addEventListener('pagehide',()=>{autoNow()});
-setTimeout(async()=>{try{if(clips.length||(PAT.on&&PAT.on.length)||melody||btBuf)return;const m=await pTx('readonly',(tx,set)=>{const q=tx.objectStore('meta').get(AUTO);q.onsuccess=()=>set(q.result)});if(m)chooser('💾 فيه نسخة محفوظة تلقائي من '+new Date(m.date).toLocaleString('ar-EG')+'<br><span style="font-weight:400;font-size:12px;color:#9aa5ad">تفتحها وتكمّل شغلك؟</span>',[['📂 افتح النسخة',()=>projOpen(AUTO)],['ابدأ من الصفر',()=>{}]])}catch(e){}},1200);
+function showWelcome(o){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const el=document.createElement('div');el.className='wl-backdrop';el.innerHTML=`<div class="wl-card" role="dialog" aria-modal="true"><div class="wl-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2 class="wl-title">Welcome 🤗 <b>${esc(o.name)}</b></h2><p class="wl-sub">Ready to make something great?</p><div class="wl-opts"><button class="wl-opt main" data-a="last" ${o.last?'':'disabled'}><span class="wl-ico">⏮️</span><span class="wl-txt"><strong>Last Project</strong><small>${esc(o.last||'No saved project yet')}</small></span><span class="wl-chev">›</span></button><button class="wl-opt" data-a="open"><span class="wl-ico">📂</span><span class="wl-txt"><strong>Open Projects</strong><small>Browse your saved projects</small></span><span class="wl-chev">›</span></button><button class="wl-opt rec" data-a="new"><span class="wl-ico">✨</span><span class="wl-txt"><strong>New Project</strong><small>Start from scratch</small></span><span class="wl-chev">›</span></button></div></div>`;el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;el.remove();({last:o.onLast,open:o.onOpen,new:o.onNew})[b.dataset.a]()});document.body.appendChild(el)}
+setTimeout(async()=>{try{if(clips.length||(PAT.on&&PAT.on.length)||melody||btBuf)return;const m=await pTx('readonly',(tx,set)=>{const q=tx.objectStore('meta').get(AUTO);q.onsuccess=()=>set(q.result)});showWelcome({name:lsg('uname')||'Ahmed',last:m?'Saved '+new Date(m.date).toLocaleString('en-GB'):'',onLast:()=>projOpen(AUTO),onOpen:()=>projDlg(),onNew:()=>{}})}catch(e){}},1200);
 async function saveOut(blob,fn){let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(!dl)return showFile(blob,fn,'التنزيل المباشر مش متاح في العرض ده. افتح التطبيق من المتصفح، أو جرّب الأزرار تحت.');try{await dl.save({filename:fn,data:blob});toast('تم الحفظ ✅')}catch(e){const c=e&&e.code;if(c==='declined')return toast('تم إلغاء الحفظ');showFile(blob,fn,c==='rejected_extension'?'الصيغة دي مش مقبولة للحفظ المباشر. استخدم الأزرار تحت.':'الحفظ المباشر ما اشتغلش. استخدم الأزرار تحت.')}}
 async function zipMany(files){const parts=[],cds=[];let off=0;const te=new TextEncoder();for(const[name,blob]of files){const d=new Uint8Array(await blob.arrayBuffer());let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;const nm=te.encode(name),n=d.length,h=new DataView(new ArrayBuffer(30)),cd=new DataView(new ArrayBuffer(46));
 h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,n,true);h.setUint32(22,n,true);h.setUint16(26,nm.length,true);
@@ -1199,7 +1229,7 @@ const HSC=[['none','بدون تصحيح (الأداء الأصلي)',null],['maj
 function humScales(){return HSC.concat(MQ.map(q=>['mq_'+q.k,'مقام '+q.n,q.d]))}
 function humOpen(done){AC();if(!melody)melody={notes:[],bars:4,inst:'piano'};
  const P=window.__humP={raw:null,notes:[],bpm:+$('bpm').value||100,busy:0,st:null,r:null,ch:[],t0:0,tick:0,mi:0,an:null,cnt:1};
- const sc=humScales(),L=lsg('humOpt');let O={met:1,voice:'auto',scale:'none',tonic:0,str:100,q:0.25,sens:50,sync:0,tune:1};try{if(L)O=Object.assign(O,JSON.parse(L))}catch(e){}
+ const sc=humScales(),L=lsg('humOpt');let O={met:0,cnt:0,mv:2,voice:'auto',scale:'none',tonic:0,str:100,q:0.25,sens:50,sync:0,tune:1};try{if(L)O=Object.assign(O,JSON.parse(L))}catch(e){}if((O.mv|0)<2){O.met=0;O.cnt=0;O.mv=2}
  const o=document.createElement('div');o.id='humOv';o.style.cssText='position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;direction:rtl;font:14px system-ui,sans-serif;color:#e6edf3';
  const SS2='background:#1c2229;color:#e6edf3;border:1px solid #3a4550;border-radius:8px;padding:6px;font:13px system-ui,sans-serif;max-width:60%';
  o.innerHTML='<div style="width:100%;max-height:92%;overflow:auto;background:#12161b;border-radius:18px 18px 0 0;padding:14px 14px 20px;box-shadow:0 -8px 30px #000">'
@@ -1207,10 +1237,11 @@ function humOpen(done){AC();if(!melody)melody={notes:[],bars:4,inst:'piano'};
  +'<div data-msg style="text-align:center;color:#9aa5ad;margin:12px 0 4px;min-height:20px">دندن اللحن بصوتك وهحوّله لنوتات</div>'
  +'<div data-live style="text-align:center;direction:ltr;height:56px"><div data-note style="font:800 30px system-ui,sans-serif;color:#f9a8d4;min-height:36px">–</div><div style="width:70%;margin:0 auto;height:6px;background:#26303a;border-radius:3px;overflow:hidden"><div data-lvl style="height:100%;width:0;background:#22d3ee"></div></div></div>'
  +'<canvas data-cv style="width:100%;height:120px;background:#0e1013;border-radius:10px;margin:8px 0;display:block"></canvas>'
+ +'<div style="display:flex;gap:6px;justify-content:center;margin:6px 0;flex-wrap:wrap"><button data-metb style="'+BS+'"></button><button data-cntb style="'+BS+'"></button><button data-bpmb style="'+BS+'">BPM</button></div>'
  +'<div style="display:flex;gap:10px;justify-content:center;margin:6px 0"><button data-rec style="background:#e5384f;border:0;color:#fff;font:700 15px system-ui,sans-serif;border-radius:30px;padding:12px 26px">● ابدأ الدندنة</button><button data-play style="'+BS+';display:none">▶ سمّع</button></div>'
  +'<button data-ok style="width:100%;margin-top:8px;background:#22c55e;border:0;color:#04130a;font:800 15px system-ui,sans-serif;border-radius:12px;padding:12px;display:none">✓ حط النوتات في البيانو رول</button>'
  +'<details style="margin-top:10px"><summary style="cursor:pointer;color:#9aa5ad">⚙ خيارات</summary><div style="display:grid;gap:9px;margin-top:10px;font-size:13px">'
- +'<label style="display:flex;justify-content:space-between;align-items:center">🔔 ميترونوم وعدّ تنازلي (سماعات أفضل)<input data-met type="checkbox"></label>'
+ 
  +'<label style="display:flex;justify-content:space-between;align-items:center">🎙 نوع الصوت<select data-voice style="'+SS2+'"><option value="auto">تلقائي</option><option value="male">رجالي / غليظ</option><option value="female">نسائي / رفيع</option></select></label>'
  +'<label style="display:flex;justify-content:space-between;align-items:center">🎼 تصحيح للسلم<select data-scale style="'+SS2+'">'+sc.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join('')+'</select></label>'
  +'<label style="display:flex;justify-content:space-between;align-items:center">🎹 الدرجة الأساسية<select data-tonic style="'+SS2+'">'+NMS.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label>'
@@ -1222,11 +1253,12 @@ function humOpen(done){AC();if(!melody)melody={notes:[],bars:4,inst:'piano'};
  +'</div></details></div>';
  document.body.appendChild(o);const q=s=>o.querySelector(s),msg=m=>{q('[data-msg]').textContent=m};
  q('[data-bpm]').textContent=P.bpm+' BPM';
- const sync=()=>{q('[data-met]').checked=!!O.met;q('[data-voice]').value=O.voice;q('[data-scale]').value=O.scale;q('[data-tonic]').value=O.tonic;q('[data-str]').value=O.str;q('[data-sv]').textContent=O.str;q('[data-q]').value=String(O.q);q('[data-sens]').value=O.sens;q('[data-ev]').textContent=O.sens<35?'أقل':O.sens>65?'أعلى':'متوسط';q('[data-tune]').checked=!!O.tune;q('[data-sync]').value=O.sync;q('[data-yv]').textContent=O.sync};sync();
+ function paintT(){const a=q('[data-metb]'),b=q('[data-cntb]');a.style.borderColor=O.met?'#22d3ee':'#2f3a44';a.style.opacity=O.met?1:.65;a.textContent='🔔 ميترونوم: '+(O.met?'شغّال':'واقف');b.style.borderColor=O.cnt?'#f59e0b':'#2f3a44';b.style.opacity=O.cnt?1:.65;b.textContent='⏱ عدّ تنازلي: '+(O.cnt?'شغّال':'واقف')}
+ const sync=()=>{paintT();q('[data-voice]').value=O.voice;q('[data-scale]').value=O.scale;q('[data-tonic]').value=O.tonic;q('[data-str]').value=O.str;q('[data-sv]').textContent=O.str;q('[data-q]').value=String(O.q);q('[data-sens]').value=O.sens;q('[data-ev]').textContent=O.sens<35?'أقل':O.sens>65?'أعلى':'متوسط';q('[data-tune]').checked=!!O.tune;q('[data-sync]').value=O.sync;q('[data-yv]').textContent=O.sync};sync();
  const save=()=>lss('humOpt',JSON.stringify(O));
  const bind=(s,k,f)=>{q(s).oninput=q(s).onchange=()=>{O[k]=f(q(s));sync();save();if(P.raw)build()}};
- bind('[data-met]','met',e=>e.checked?1:0);bind('[data-voice]','voice',e=>e.value);bind('[data-scale]','scale',e=>e.value);bind('[data-tonic]','tonic',e=>+e.value);bind('[data-str]','str',e=>+e.value);bind('[data-q]','q',e=>+e.value);bind('[data-sens]','sens',e=>+e.value);bind('[data-tune]','tune',e=>e.checked?1:0);bind('[data-sync]','sync',e=>+e.value);
- q('[data-met]').onchange=()=>{O.met=q('[data-met]').checked?1:0;save()};
+ bind('[data-voice]','voice',e=>e.value);bind('[data-scale]','scale',e=>e.value);bind('[data-tonic]','tonic',e=>+e.value);bind('[data-str]','str',e=>+e.value);bind('[data-q]','q',e=>+e.value);bind('[data-sens]','sens',e=>+e.value);bind('[data-tune]','tune',e=>e.checked?1:0);bind('[data-sync]','sync',e=>+e.value);
+ q('[data-metb]').onclick=()=>{O.met=O.met?0:1;sync();save()};q('[data-cntb]').onclick=()=>{O.cnt=O.cnt?0:1;sync();save()};q('[data-bpmb]').onclick=()=>openBpm(()=>{P.bpm=+$('bpm').value||100;q('[data-bpm]').textContent=P.bpm+' BPM';if(P.raw)build()});
  q('[data-sens]').onchange=()=>{O.sens=+q('[data-sens]').value;sync();save();if(P.pcm)analyzeNow()};q('[data-voice]').onchange=()=>{O.voice=q('[data-voice]').value;save();if(P.pcm)analyzeNow()};
  const cv=q('[data-cv]'),dpr=Math.min(2,window.devicePixelRatio||1);
  const draw=()=>{const w=cv.clientWidth||320,h=cv.clientHeight||120;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0e1013';g.fillRect(0,0,w,h);const N=P.notes;if(!N.length){g.fillStyle='#3a4550';g.font='12px system-ui,sans-serif';g.textAlign='center';g.fillText(P.raw?'مفيش نوتات اتلقطت — جرّب تاني وبصوت أوضح':'النوتات هتظهر هنا بعد التسجيل',w/2,h/2);return}
@@ -1259,7 +1291,7 @@ function humOpen(done){AC();if(!melody)melody={notes:[],bars:4,inst:'piano'};
     try{const buf=await ctx.decodeAudioData(await new Blob(P.ch,{type:r.mimeType}).arrayBuffer());P.pcm=buf.getChannelData(0).slice();if(buf.sampleRate!==SR){/* analysis uses sample-rate aware params */}
      P.srRec=buf.sampleRate;await analyzeNow()}catch(e){msg('تعذّر قراءة التسجيل')}P.busy=0};
    P.busy='rec';const spb=60/P.bpm;q('[data-rec]').textContent='■ إيقاف';q('[data-rec]').style.background='#444';
-   let t0=ctx.currentTime+.15;if(O.met){const bars=1;msg('⏱ عدّ تنازلي...');for(let i=0;i<4*bars;i++)click(t0+i*spb,i%4===0);await new Promise(rs=>setTimeout(rs,(.15+4*bars*spb)*1000));if(P.busy!=='rec'){return}t0=ctx.currentTime+.02}
+   let t0=ctx.currentTime+.15;if(O.cnt){const bars=1;msg('⏱ عدّ تنازلي...');for(let i=0;i<4*bars;i++)click(t0+i*spb,i%4===0);await new Promise(rs=>setTimeout(rs,(.15+4*bars*spb)*1000));if(P.busy!=='rec'){return}t0=ctx.currentTime+.02}
    r.start();P.t0=ctx.currentTime;msg('🎤 دندن دلوقتي... (اضغط إيقاف لما تخلص)');liveLoop();
    if(O.met){let nb=0;P.tick=setInterval(()=>{while(P.t0+nb*spb<ctx.currentTime+.12){click(P.t0+nb*spb+.0,nb%4===0);nb++}},25)}else{P.tick=0}}
   catch(e){P.busy=0;micErr(e)}};
@@ -1460,4 +1492,37 @@ let was=false,uStop=false,busy=false;$('pStop').addEventListener('click',()=>{uS
 $('pPlay').addEventListener('click',()=>{uStop=false;try{if(phT>=cEnd()-.05)phT=0}catch(x){}},true);
 const restart=()=>{busy=true;phT=0;try{if(raw){playMix().finally(()=>{busy=false})}else{stopBeat();startBeat();busy=false}}catch(x){busy=false}};
 const tick=()=>{const p=$('pcBtn');if(p&&b.previousElementSibling!==p)p.after(b);
-if(ctx&&!rec&&!busy){const on=!!(beatOn||cur);if(on){const t=ctx.currentTime-tlStart,E=cEnd();if(t>=E){if(LOOP)restart();else{$('pStop').click();phT=E}}}else if(was&&!uStop&&LOOP&&raw)restart();was=on||busy}requestAnimationFrame(tick)};requestAnimationFrame(tick)})()</script></body></html>
+if(ctx&&!rec&&!busy){const on=!!(beatOn||cur);if(on){const t=ctx.currentTime-tlStart,E=cEnd();if(t>=E){if(LOOP)restart();else{$('pStop').click();phT=E}}}else if(was&&!uStop&&LOOP&&raw)restart();was=on||busy}requestAnimationFrame(tick)};requestAnimationFrame(tick)})()</script><script>
+(()=>{
+let TAPS=[];
+window.setBpm=function(v){v=Math.max(40,Math.min(240,Math.round(+v||100)));const b=$('bpm');b.value=v;b.dispatchEvent(new Event('input',{bubbles:true}));try{lss('bpm',v)}catch(e){}return v};
+window.openBpm=function(cb){
+ const old=$('bpmSheet');if(old)old.remove();
+ const o=document.createElement('div');o.id='bpmSheet';o.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;direction:rtl;font:14px system-ui,sans-serif;color:#e6edf3';
+ const B='background:#1c2229;color:#e6edf3;border:1px solid #3a4550;border-radius:12px;font:700 16px system-ui,sans-serif;padding:12px 0;flex:1;touch-action:manipulation';
+ o.innerHTML='<div style="width:100%;background:#12161b;border-radius:18px 18px 0 0;padding:14px 16px 22px;box-shadow:0 -8px 30px #000">'
+ +'<div style="display:flex;align-items:center"><button data-x style="'+BS+'">✕</button><b style="flex:1;text-align:center;font-size:16px">BPM · السرعة</b><span style="width:36px"></span></div>'
+ +'<div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;direction:ltr"><button data-d="-5" style="'+B+'">−5</button><button data-d="-1" style="'+B+'">−1</button><div data-n style="flex:1.6;text-align:center;font:800 52px system-ui,sans-serif;color:#f9a8d4">100</div><button data-d="1" style="'+B+'">+1</button><button data-d="5" style="'+B+'">+5</button></div>'
+ +'<input data-r type="range" min="40" max="240" step="1" style="width:100%;direction:ltr">'
+ +'<button data-tap style="width:100%;margin-top:14px;padding:26px 0;border-radius:18px;border:0;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font:800 26px system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none">TAP</button>'
+ +'<div data-h style="text-align:center;color:#9aa5ad;font-size:12px;margin:8px 0 10px">دوس TAP بإيقاع ثابت (مرتين على الأقل) وهيحسب الـBPM</div>'
+ +'<div style="display:flex;gap:8px"><button data-met style="'+B+'"></button><button data-rst style="'+B+'">↺ مسح TAP</button></div></div>';
+ document.body.appendChild(o);
+ const q=s=>o.querySelector(s),cur=()=>+$('bpm').value||100;
+ const paintM=()=>{const a=q('[data-met]');a.textContent='🔔 ميترونوم: '+(MET.on?'شغّال':'واقف');a.style.borderColor=MET.on?'#22d3ee':'#3a4550'};
+ const ref=()=>{q('[data-n]').textContent=cur();q('[data-r]').value=cur()};
+ const set=v=>{setBpm(v);ref()};
+ const close=()=>{o.remove();cb&&cb()};
+ q('[data-x]').onclick=close;o.addEventListener('pointerdown',e=>{if(e.target===o)close()});
+ o.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>set(cur()+ +b.dataset.d));
+ q('[data-r]').oninput=()=>set(q('[data-r]').value);
+ q('[data-tap]').onpointerdown=e=>{e.preventDefault();const now=performance.now();if(TAPS.length&&now-TAPS[TAPS.length-1]>2500)TAPS=[];TAPS.push(now);if(TAPS.length>9)TAPS.shift();const bt=q('[data-tap]');bt.style.transform='scale(.97)';setTimeout(()=>bt.style.transform='',90);
+  if(TAPS.length>=2){const iv=[];for(let i=1;i<TAPS.length;i++)iv.push(TAPS[i]-TAPS[i-1]);const avg=iv.reduce((a,b)=>a+b,0)/iv.length;set(60000/avg);q('[data-h]').textContent='TAP × '+TAPS.length+' · '+cur()+' BPM'}else q('[data-h]').textContent='كمّل دوس بنفس الإيقاع...'};
+ q('[data-rst]').onclick=()=>{TAPS=[];q('[data-h]').textContent='اتمسح · ابدأ TAP من جديد'};
+ q('[data-met]').onclick=()=>{const b=$('metB');if(b)b.click();else{MET.on=!MET.on;try{lss('met',MET.on?1:0)}catch(e){}}paintM()};
+ ref();paintM();
+};
+const l=$('lcdB');if(l){l.style.cursor='pointer';l.addEventListener('click',()=>openBpm())}
+try{const sv=+lsg('bpm');if(sv>=40&&sv<=240)setBpm(sv)}catch(e){}
+})();
+</script></body></html>
