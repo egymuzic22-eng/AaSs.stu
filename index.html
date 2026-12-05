@@ -33,7 +33,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}select,textarea{width:100%;p
 canvas{width:100%;height:64px;display:block;border-radius:12px;background:var(--in)}
 .hint{margin:8px 0 0;font-size:.82rem;color:var(--mu)}.chk{display:flex;gap:8px;align-items:center;color:var(--tx)}
 #tm{font-variant-numeric:tabular-nums;color:var(--mu);display:block;text-align:center;margin-top:6px}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;padding:12px 14px;border-radius:14px;background:#1b1530;color:#fff;text-align:center;opacity:0;pointer-events:none;transition:.25s}#toast.on{opacity:1}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;max-width:80vw;padding:0;background:none;color:#fff;text-align:center;font-weight:700;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}#toast.on{opacity:.3}#toast .tsp{display:none;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:tspin .8s linear infinite}#toast.busy .tsp{display:block}@keyframes tspin{to{transform:rotate(360deg)}}
 
 .mixwrap{direction:ltr;display:flex;flex-wrap:wrap;align-items:flex-start;background:#2b3035;border:1px solid #0d0f10;border-radius:6px;color:#cfd6dc;font:11px/1.2 Tahoma,Arial,sans-serif;-webkit-overflow-scrolling:touch}
 .mixer{display:flex;padding:6px;gap:3px;background:linear-gradient(#3a4046,#2a2e33);max-width:100%;overflow-x:auto}
@@ -235,7 +235,7 @@ body.por .bt2 button{height:40px!important;min-height:0!important;padding:2px 9p
 <label class="chk"><input type="checkbox" id="withBeat" checked> تشغيل الإيقاع أثناء التسجيل</label>
 <label>ضبط دقيق إضافي للتزامن (التعويض التلقائي مفعّل) <output id="lato">0</output> ms</label><input type="range" id="lat" min="0" max="400" value="0">
 <p class="hint">🎧 استخدم سماعات لتجنب دخول الإيقاع في الميكروفون.</p></div>
-<div class="win" id="w-mix" data-t="الميكسر" data-i="mix" hidden><div class="row2"><button class="btn" id="auBtn">📈 Automation — ارسم تغيّر الفوليوم والبان</button></div><div class="mixwrap"><div class="mixer" id="mixer"></div><div class="mpanel" id="mpanel"></div></div>
+<div class="win" id="w-mix" data-t="الميكسر" data-i="mix" hidden><div class="mixwrap"><div class="mixer" id="mixer"></div><div class="mpanel" id="mpanel"></div></div>
 <p class="hint">اسحب الفادر لرفع وخفض الصوت · اسحب النوب للبان · ضغطتين للرجوع للأصلي · الدائرة الخضراء = تشغيل/كتم · S = سولو · اضغط على القناة ثم على أي Slot لإضافة فلتر (حتى 10 على كل قناة). الأوتوتيون موجود في قناة «الصوت» ضمن قائمة الفلاتر</p></div>
 <div class="win" id="w-key" data-t="اللحن والمقام" data-i="key" hidden>
 <div class="kh">1) اللحن اللي هتغني عليه</div>
@@ -312,7 +312,7 @@ disco:{n:'ديسكو',bpm:118,sw:0,kick:[[0,4,8,12],6],snare:[[4,12],1],clap:[[4
 maq:{n:'مقسوم 🥁',bpm:95,sw:0,perc1:[[0,8],1],perc2:[[2,6,12,14],0]}};
 const STY=GN;
 let ctx,SR=44100,nz,mx,raw=null,tuned=null,style='pop',beatT=null,beatOn=false,t0=0,rec=null,recT=0,an=null,cur=null;
-const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||3200)};
+const toast=(m,ms)=>{const t=$('toast');if(!t.__i){t.innerHTML='<i class="tsp"></i><span class="ttx"></span>';t.__i=1}t.querySelector('.ttx').textContent=m;t.classList.toggle('busy',/جار|\.\.\.|…|⏳/.test(m));t.classList.add('on');toast.last=m;clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||3200)};toast.off=()=>{clearTimeout(toast.h);$('toast').classList.remove('on')};
 function mkNoise(c){const b=c.createBuffer(1,c.sampleRate*0.5,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 
 /* ===== Phase 0: AudioWorklet engine (limiter + sample-accurate capture) ===== */
@@ -667,7 +667,7 @@ const dur=v.length/SR+exT,oc=new OfflineAudioContext(2,Math.ceil(dur*SR),SR),M=(
 if($('beatMix').checked){const n=mkNoise(oc),spb=60/$('bpm').value/4;for(let s=0,t=0.1;t<v.length/SR;s++,t+=spb)playStep(oc,M.ins,n,s%16,Math.floor(s/16),t+((s%2)?PAT.swing/100*spb:0));if(btBuf){const bs=oc.createBufferSource();bs.buffer=btBuf;if(!PAT.mm)bs.connect(M.ins[PAT.mch]||M.ins.mel);bs.start(0.1)}if(melody)melPump(oc,(M.ins[PAT.mch]||M.ins.mel),{t0:0.1,rep:0,i:0,bsec:60/$('bpm').value},v.length/SR,null)}
 const vb=oc.createBuffer(1,v.length,SR);vb.copyToChannel(v,0);const s=oc.createBufferSource(),g=oc.createGain();g.gain.value=Math.min(4,0.8/pk);s.buffer=vb;s.connect(g);g.connect(M.ins.v);s.start(0);lanePlay(oc,M,0,0);schedAuto(M,0,0);return oc.startRendering()}
 function stopP(){autoReset();playTok++;(laneSrc||[]).forEach(x=>{try{x.stop()}catch(e){}});laneSrc=[];if(cur){const s=cur;cur=null;try{s.stop()}catch(e){}}stopBeat()}
-async function playMix(){if(!raw)return;AC();stopP();const my=playTok;toast('جارٍ التحضير...');const v=await tuneNow();await tuneLanes();if(my!==playTok)return;let pk=0.001;for(let i=0;i<v.length;i+=7)pk=Math.max(pk,Math.abs(v[i]));
+async function playMix(){if(!raw)return;AC();stopP();const my=playTok;toast('جارٍ التحضير...',20000);const v=await tuneNow();await tuneLanes();if(toast.last==='جارٍ التحضير...')toast.off();if(my!==playTok)return;let pk=0.001;for(let i=0;i<v.length;i+=7)pk=Math.max(pk,Math.abs(v[i]));
 const vb=ctx.createBuffer(1,v.length,SR);vb.copyToChannel(v,0);const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=Math.min(4,0.8/pk);s.buffer=vb;s.connect(g);g.connect(mx.ins.v);
 const at=ctx.currentTime+0.15,o=Math.max(0,Math.min(phT,v.length/SR-0.05));tlStart=at-o;s.start(at,o);lanePlay(ctx,mx,at,o);schedAuto(mx,at,o);if($('beatMix').checked)startBeat(at+0.1+bAlign(o));cur=s;s.onended=()=>{if(cur===s){cur=null;stopBeat()}}}
 $('pPlay').onclick=playMix;$('pStop').onclick=stopP;
@@ -1030,7 +1030,7 @@ melody.notes.forEach(n=>{const x=n.t*BP+1,y=(HI-Math.round(n.m))*RHt+1,w=Math.ma
 const PIANO_LBL=1,pos=e=>{const r=gc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hit=(x,y)=>{const m=HI-Math.floor(y/RHt);return melody.notes.slice().reverse().find(n=>Math.round(n.m)===m&&x>=n.t*BP&&x<=(n.t+n.d)*BP)},commitMel=()=>{melody.notes.sort((a,b)=>a.t-b.t);try{btInfoUpd()}catch(e){}drawPL()};
 gc.onpointerdown=e=>{if(hand)return;const[x,y]=pos(e),m=HI-Math.floor(y/RHt);if(m<LOW||m>HI)return;const n=hit(x,y);if(n){const edge=(n.t+n.d)*BP-x<14&&n.d*BP>26;drag={n,mode:edge?'rs':'mv',x0:x,y0:y,t0:n.t,d0:n.d,m0:Math.round(n.m),moved:0,del:!edge};if(!edge)prev(Math.round(n.m))}
 else{const t=Math.max(0,Math.min(maxT()-.25,snap(x/BP))),nn={t,d:Math.min(len,maxT()-t),m};melody.notes.push(nn);prev(m);drag={n:nn,mode:'rs',x0:x,y0:y,d0:nn.d,moved:0,isnew:1}}
-gc.setPointerCapture(e.pointerId);lastE={clientX:e.clientX,clientY:e.clientY};edgeLoop();draw()};
+try{gc.setPointerCapture(e.pointerId)}catch(_){}lastE={clientX:e.clientX,clientY:e.clientY};edgeLoop();draw()};
 gc.onpointermove=e=>{const d=drag;if(!d)return;lastE={clientX:e.clientX,clientY:e.clientY};const[x,y]=pos(e),dx=x-d.x0;if(Math.abs(dx)>6||Math.abs(y-d.y0)>RHt*.6)d.moved=1;
 if(d.mode==='rs'){d.n.d=Math.max(.25,Math.min(maxT()-d.n.t,snap(d.d0+dx/BP)))}
 else if(d.moved){d.n.t=Math.max(0,Math.min(maxT()-d.n.d,snap(d.t0+dx/BP)));const m2=HI-Math.floor(y/RHt);if(m2>=LOW&&m2<=HI&&m2!==Math.round(d.n.m)){d.n.m=m2;prev(m2)}}draw()};
@@ -1047,6 +1047,29 @@ o.querySelector('[data-bp]').onclick=()=>openBpm();
 sx.oninput=()=>{uT=Date.now();body.scrollLeft=sx.value/1000*Math.max(0,body.scrollWidth-body.clientWidth)};
 body.addEventListener('scroll',()=>{if(!prog)uT=Date.now();prog=0;const m=body.scrollWidth-body.clientWidth;sx.value=m>0?body.scrollLeft/m*1000:0},{passive:true});
 const edgeLoop=()=>{if(autoOn)return;autoOn=1;const f=()=>{if(!drag){autoOn=0;return}const r=body.getBoundingClientRect();let dx=0;if(lastE.clientX>r.right-44)dx=14;else if(lastE.clientX<r.left+KW+44)dx=-14;if(dx){const b0=body.scrollLeft;body.scrollLeft=b0+dx;if(body.scrollLeft!==b0)gc.onpointermove(lastE)}requestAnimationFrame(f)};requestAnimationFrame(f)};
+/* ---- touch gestures: swipe = pan, long-press = move/draw, two fingers = pan + pinch zoom ---- */
+{const oD=gc.onpointerdown,oM=gc.onpointermove,oU=gc.onpointerup,ptrs=new Map(),LP=330;let pend=null,pan=null,pz=null;
+const pts=()=>[...ptrs.values()];
+gc.onpointerdown=e=>{if(hand)return;if(e.pointerType==='mouse')return oD(e);
+ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{gc.setPointerCapture(e.pointerId)}catch(_){}
+if(ptrs.size>=2){if(pend){clearTimeout(pend.tm);pend=null}
+if(drag){const d=drag;if(d.isnew)melody.notes=melody.notes.filter(n=>n!==d.n);else if(d.mode==='rs'){d.n.d=d.d0}else{d.n.t=d.t0;d.n.m=d.m0}drag=null;draw()}
+const[a,b]=pts(),r=body.getBoundingClientRect(),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;
+pz={d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),bp:BP,cx,cy,t0:(body.scrollLeft+cx-KW)/BP,st:body.scrollTop};pan=null;return}
+pan=null;const ev={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};
+pend={id:e.pointerId,x:e.clientX,y:e.clientY,sl:body.scrollLeft,st:body.scrollTop,ev,tm:setTimeout(()=>{const p=pend;if(!p)return;pend=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}oD(p.ev);if(drag)drag.del=false},LP)}};
+gc.onpointermove=e=>{if(e.pointerType==='mouse')return oM(e);
+if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(pz){if(ptrs.size<2)return;const[a,b]=pts(),r=body.getBoundingClientRect(),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top,d=Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));
+const nb=Math.max(24,Math.min(140,pz.bp*d/pz.d));if(nb!==BP){BP=nb;draw()}
+body.scrollLeft=Math.max(0,pz.t0*BP-(cx-KW));body.scrollTop=pz.st-(cy-pz.cy);return}
+if(drag)return oM(e);
+if(pend&&e.pointerId===pend.id){if(Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>8){clearTimeout(pend.tm);pan={x:pend.x,y:pend.y,sl:pend.sl,st:pend.st};pend=null}else return}
+if(pan){body.scrollLeft=pan.sl-(e.clientX-pan.x);body.scrollTop=pan.st-(e.clientY-pan.y)}};
+gc.onpointerup=gc.onpointercancel=e=>{if(e.pointerType==='mouse')return oU(e);
+ptrs.delete(e.pointerId);if(pz){if(ptrs.size<2)pz=null;return}
+if(pend&&e.pointerId===pend.id){clearTimeout(pend.tm);const p=pend;pend=null;if(e.type==='pointerup'){oD(p.ev);oU()}return}
+pan=null;if(drag)oU(e)}}
 draw();const ns=melody.notes.length?melody.notes.reduce((a,n)=>a+n.m,0)/melody.notes.length:66;body.scrollTop=Math.max(0,(HI-ns)*RHt-body.clientHeight/2);
 (function loop(){if(!o.isConnected)return;pl.textContent=beatOn?'■':'▶';if(beatOn&&melSt&&ctx){const b=(ctx.currentTime-melSt.t0)/melSt.bsec;if(b>=0){ph.style.display='block';{const px=KW+(b%maxT())*BP;ph.style.left=px+'px';if(!drag&&Date.now()-uT>2500&&(px<body.scrollLeft+KW||px>body.scrollLeft+body.clientWidth-30)){prog=1;body.scrollLeft=Math.max(0,px-KW-40)}}}}else ph.style.display='none';requestAnimationFrame(loop)})()}
 /* ---- Automation ---- */
@@ -1110,7 +1133,35 @@ chooser('🧹 تنظيف الصوت<br><span style="font-weight:400;font-size:11
 document.querySelectorAll('.win .wt').forEach(t=>{if(t.querySelector('.wbt'))return;const x=t.querySelector('.wx'),w=t.parentElement,b=document.createElement('button');b.className='wsz';b.setAttribute('aria-label','حجم النافذة');b.textContent='⬍';const g=document.createElement('div');g.className='wbt';g.appendChild(b);if(x)g.appendChild(x);t.appendChild(g);
 b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{const full=w.classList.contains('wfull'),mini=w.classList.contains('wmini');w.classList.remove('wfull','wmini');if(!full&&!mini){w.classList.add('wfull');b.textContent='⬆'}else if(full){w.classList.add('wmini');b.textContent='⬇'}else b.textContent='⬍'}})})();
 function openPresets(){if(!/^v\d*$/.test(sel))sel='v';chooser('✨ Presets للصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">بتتطبّق على قناة الصوت المحددة (والأوتوتيون بيحافظ على إعداداته)</span>',VPRE.map((p,k)=>[p[0]+' — '+p[1],()=>setTimeout(()=>vpApply(k),0)]))}
-(()=>{const mixw=$('w-mix'),recw=$('w-rec');if(mixw){const b=document.createElement('button');b.className='btn';b.id='stbBtn';b.textContent='🛡 ثبات الصوت (لو فيه تقطيع)';b.onclick=()=>{const m=lsg('perf'),cur=m==='fast'?'fast':m==='stable'?'stable':'max',set=v=>{lss('perf',v);toast('اتحفظ — اقفل التطبيق وافتحه تاني')};chooser('🛡 وضع الصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">التغيير بيتطبّق بعد ما تقفل التطبيق وتفتحه تاني (شغلك بيتحفظ تلقائي)</span>',[[(cur==='max'?'✓ ':'')+'🛡🛡 أقصى ثبات — لو فيه تقطيع (الافتراضي)',()=>set('max')],[(cur==='stable'?'✓ ':'')+'🛡 ثابت',()=>set('stable')],[(cur==='fast'?'✓ ':'')+'⚡ سريع — أقل تأخير',()=>set('fast')],['🔍 فحص الصوت',()=>setTimeout(()=>{try{AC()}catch(e){}const st=ctx&&ctx.playbackStats?ctx.playbackStats:null,pk=pkv.m?pkv.m.v:-99,f=x=>x==null?'—':(typeof x==='number'?x.toFixed(3):x);chooser('🔍 فحص الصوت<br><span style="font-weight:400;font-size:12px;direction:ltr;display:inline-block;text-align:left;line-height:1.7">الوضع: '+cur+'<br>sampleRate: '+(ctx&&ctx.sampleRate)+'<br>baseLatency: '+f(ctx&&ctx.baseLatency)+' s<br>outputLatency: '+f(ctx&&ctx.outputLatency)+' s<br>state: '+(ctx&&ctx.state)+'<br>limiter worklet: '+(mx&&mx.wl?'on':'off')+'<br>underruns: '+(st&&st.underrunEvents!=null?st.underrunEvents:'n/a')+'<br>master peak: '+(pk<=-90?'—':pk.toFixed(1)+' dB')+'</span>',[['تمام',()=>{}]])},0)]])};const r=document.createElement('div');r.className='row2';r.appendChild(b);const a=$('auBtn');a&&a.parentElement.after(r)}const mkb=()=>{const b=document.createElement('button');b.className='btn';b.textContent='✨ Presets للصوت — راب / بوب / شرقي';b.onclick=openPresets;const r=document.createElement('div');r.className='row2';r.appendChild(b);return r};if(mixw){const a=$('auBtn');a&&a.parentElement.after(mkb())}if(recw){const f=recw.querySelector('.row');f&&f.before(mkb())}})();
+(()=>{const mixw=$('w-mix'),recw=$('w-rec');if(mixw){const b=document.createElement('button');b.className='btn';b.id='stbBtn';b.textContent='🛡 ثبات الصوت (لو فيه تقطيع)';b.onclick=()=>{const m=lsg('perf'),cur=m==='fast'?'fast':m==='stable'?'stable':'max',set=v=>{lss('perf',v);toast('اتحفظ — اقفل التطبيق وافتحه تاني')};chooser('🛡 وضع الصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">التغيير بيتطبّق بعد ما تقفل التطبيق وتفتحه تاني (شغلك بيتحفظ تلقائي)</span>',[[(cur==='max'?'✓ ':'')+'🛡🛡 أقصى ثبات — لو فيه تقطيع (الافتراضي)',()=>set('max')],[(cur==='stable'?'✓ ':'')+'🛡 ثابت',()=>set('stable')],[(cur==='fast'?'✓ ':'')+'⚡ سريع — أقل تأخير',()=>set('fast')],['🔍 فحص الصوت',()=>setTimeout(()=>{try{AC()}catch(e){}const st=ctx&&ctx.playbackStats?ctx.playbackStats:null,pk=pkv.m?pkv.m.v:-99,f=x=>x==null?'—':(typeof x==='number'?x.toFixed(3):x);chooser('🔍 فحص الصوت<br><span style="font-weight:400;font-size:12px;direction:ltr;display:inline-block;text-align:left;line-height:1.7">الوضع: '+cur+'<br>sampleRate: '+(ctx&&ctx.sampleRate)+'<br>baseLatency: '+f(ctx&&ctx.baseLatency)+' s<br>outputLatency: '+f(ctx&&ctx.outputLatency)+' s<br>state: '+(ctx&&ctx.state)+'<br>limiter worklet: '+(mx&&mx.wl?'on':'off')+'<br>underruns: '+(st&&st.underrunEvents!=null?st.underrunEvents:'n/a')+'<br>master peak: '+(pk<=-90?'—':pk.toFixed(1)+' dB')+'</span>',[['تمام',()=>{}]])},0)]])};const r=document.createElement('div');r.className='row2';r.appendChild(b);const a=mixw.querySelector('.mixwrap');a&&a.after(r)}const mkb=()=>{const b=document.createElement('button');b.className='btn';b.textContent='✨ Presets للصوت — راب / بوب / شرقي';b.onclick=openPresets;const r=document.createElement('div');r.className='row2';r.appendChild(b);return r};if(recw){const f=recw.querySelector('.row');f&&f.before(mkb())}})();
+
+/* ===== FL-style mixer skin ===== */
+(()=>{const st=document.createElement('style');st.id='flMix';st.textContent=`
+#w-mix .mixwrap{background:#1f2326!important;border:1px solid #0a0c0d!important;border-radius:4px!important}
+#w-mix .mixer{background:#2a2e32!important;gap:2px!important;padding:6px 4px 4px!important;border-right:1px solid #0a0c0d}
+#w-mix .strip{width:54px!important;background:linear-gradient(180deg,#3d4349,#2d3135)!important;border:1px solid #121517!important;border-radius:2px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.4)!important;padding-top:3px!important}
+#w-mix .strip.sel{background:linear-gradient(180deg,#5d666f,#40474e)!important;border-color:#9db0bf!important;box-shadow:inset 0 3px 0 #f5a623,0 0 0 1px #9db0bf!important}
+#w-mix .strip.master{width:66px!important;margin-right:5px!important;background:linear-gradient(180deg,#464c52,#31363a)!important;border-right:2px solid #0a0c0d!important}
+#w-mix .strip .num{font:700 11px Tahoma,Arial,sans-serif;color:#d5dce1;background:#171a1d;border:1px solid #0a0c0d;border-radius:2px;min-width:22px;text-align:center;padding:1px 3px;margin-bottom:2px}
+#w-mix .led{width:11px!important;height:11px!important}
+#w-mix .sbtn{width:18px!important;height:14px!important;border-radius:2px!important;background:#2a2f33!important;border:1px solid #0a0c0d!important;color:#9aa5ad!important}
+#w-mix .sbtn.on{background:#f5a623!important;color:#000!important}
+#w-mix .kn{background:radial-gradient(circle at 40% 30%,#8d979f,#30353a 70%)!important;border:2px solid #14171a!important;box-shadow:0 0 0 1px #4a5157,0 2px 3px #000!important}
+#w-mix .kn::after{background:#f5a623!important}
+#w-mix .fd .grv{background:#0a0c0d!important;width:5px!important;left:20px!important;border-radius:1px!important;box-shadow:inset 0 0 3px #000,0 0 0 1px #3a4046!important}
+#w-mix .fd .cap{background:linear-gradient(#b4bdc4,#7a848c 45%,#4c535a)!important;border:1px solid #05070a!important;border-radius:2px!important}
+#w-mix .fd .cap::after{background:#fff!important;height:2px!important}
+#w-mix .fd .mt{background:linear-gradient(to top,#2fb344 0%,#7ed321 62%,#f5d623 80%,#e5382a 100%)!important;border:1px solid #05070a!important;border-radius:1px}
+#w-mix .fd .mt i{background:#0c0e10!important}
+#w-mix .fd .mk{color:#7f8a92!important}
+#w-mix .strip .pk,#w-mix .strip .db{background:#0c0e10!important;color:#8fe06b!important;border:1px solid #000!important;border-radius:2px!important;font:700 10px Tahoma,Arial,sans-serif!important;min-width:44px!important;text-align:center;margin:1px 0}
+#w-mix .strip .nm{border-radius:0!important;border-top:1px solid #05070a!important;margin-top:4px!important;padding:5px 0!important;letter-spacing:.3px}
+#w-mix .mpanel{background:#262a2e!important;border-left:1px solid #0a0c0d!important}
+#w-mix .mpanel .ph{background:#171a1d!important;color:#e6edf1!important;border:1px solid #0a0c0d!important;border-radius:2px!important}
+#w-mix .mpanel .slot{border-radius:2px!important;background:#1d2124!important;border:1px solid #0f1214!important;border-left:3px solid #3a4046!important}
+#w-mix .mpanel .slot.on{background:#39434b!important;border-left-color:#7ed321!important}
+#stbBtn{width:100%}
+`;document.head.appendChild(st)})();
 /* ===== v6: Hum to MIDI ===== */
 /* ===== Hum → MIDI engine (YIN candidates + Viterbi pitch tracking + note segmentation) ===== */
 const HUM={};
