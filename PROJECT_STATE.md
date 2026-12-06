@@ -66,3 +66,40 @@ Published link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H
 ## Tested vs untested
 - Tested: JS syntax of all script blocks; Node test of the sound engine with a mocked AudioContext (hold render time ~30-110 ms per note, envelope events, release); publish.
 - NOT tested on the phone: feel of the hold/release, ADSR sliders layout, taller mixer strips look, pause/resume timing with clips + patterns together, first-press delay of long piano notes.
+
+---
+# Update entry: UI pass (Follow toggle, spinner-only busy, shorter tracks, thin mixer, filter names, double-tap delay)
+- Playlist Follow/Tracking: small pill "تتبّع" in the ruler corner (top-left of the playlist, `#flwBtn`). ON (default): when the playhead passes 75% of the visible width the playlist scrolls continuously so the playhead stays at 75% (no jumps). OFF: the screen never auto-scrolls. Choice saved in localStorage key `follow`; flag `window.__follow`. Code: playhead loop in `plLoop` (the line after `ovDraw`).
+- Busy toast ("جاري ...", "...", ⏳ messages) now shows ONLY a dim transparent spinner in the screen centre (text hidden by CSS `#toast.busy .ttx`). Normal toasts unchanged.
+- Playlist tracks ~25% shorter: `calcTH()` now = 0.75 × the old fitted height (min 44px) and `window.__minLN` raises the minimum visible lanes to fill the space (about +1–2 tracks). `LN()` uses `__minLN`.
+- Mixer strips thinner (CSS block `flMix2` appended in the last script): strip 40px, master 46px, fader/meters narrower, dB scale numbers hidden, dB text without " dB". Logic untouched.
+- Filter panel (Mixer, right side): slot shows first 4 letters of the filter name; whole slot is the tap target (opens settings); the LED still bypasses. ▲ ▼ 🗑 and the "i" info moved into the settings popup header. Panel header now shows only the selected track name (`ch.n`). Slot titles are still "Slot n" (kept as in the file).
+- Double-tap menus (clip menu, pattern/melody menu, mixer strip → add-filter menu) open after 380 ms; `chooser()` buttons ignore taps in the first 400 ms after opening.
+- NOT changed: audio engine, filters, mixer logic, recording. Stutter after the 🛡 button not addressed (needs device testing).
+- Tested: JS syntax of all script blocks; publish. NOT tested on device: all visuals/feel above.
+
+---
+# Update entry: 7 tracks "Insert N" + fading bottom panel
+- Playlist now always shows 7 lanes minimum (`window.__minLN=7` in `calcTH`), heads renamed "Insert 1…".
+- Portrait: bottom control panel (`#tb`) overlaps the playlist by 38px with a transparent-to-solid gradient (style `fadeTb`), no black border; touches on the fade area pass through to the playlist.
+- Tested: JS syntax only. NOT tested on device.
+
+---
+# Update entry: 10 Insert lanes + rounded bottom panel restored
+- Minimum lanes raised to 10 (`window.__minLN=10` in `calcTH`); `LN()` still adds one empty lane after the last used one, so Insert 11, 12… appear automatically when 10 are full. Row height min 44px; the playlist scrolls vertically when 10+ rows don't fit.
+- Bottom panel keeps its rounded top corners (22px) over the fading overlap.
+- Tested: publish only. NOT tested on device (incl. that new clips/patterns land on the next free Insert and can be moved as before — logic untouched).
+
+---
+# Update entry: variable lane height (first 5 Inserts bigger)
+- Lanes 1–5 use `TH`, lanes 6+ use 85% of `TH` (`LH(i)`). New helpers `LH/LY/LI` (next to `let PXB,TH`) replace every `RH+TH*lane` / `floor((y-RH)/TH)` in drawing, hit-testing, selection, mute dim, and head buttons (`trkHeads` sets each head height). `calcTH`: `TH=clamp(50..160, availableHeight/7.1)`.
+- Tested: JS syntax + Node test that LI(LY(n)) round-trips. NOT tested on device (clip drag/drop across the size change, selection box, pattern placement).
+
+---
+# Update entry: bottom panel fade resized
+- `fadeTb` CSS: overlap reduced 38px → 22px; top edge now semi-opaque (alpha .35→.7→.96→solid by 34px) with a faint 1px top border so the rounded corners stay visible while the playlist shows through. Tested: publish only; NOT tested on device.
+
+---
+# Update entry: horizontal line under the fade removed
+- Cause 1: my own `border-top:1px solid rgba(255,255,255,.1)` on `#tb` (full-width line) → set to 0, `box-shadow:none`. Cause 2: `#pl` (overflow:auto) hard-clips its content at its bottom edge, which sits 22px under the translucent panel top, cutting Insert 9's text → fixed with a CSS mask on `body.por #pl` (last 30px fade to transparent). Fade position/size, radius (22px), dimensions unchanged. All in `<style id="fadeTb">`.
+- Tested: publish only; NOT tested on device.

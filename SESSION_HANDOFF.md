@@ -25,3 +25,30 @@ Attach with index.html + PROJECT_STATE.md in a new chat.
 - Unverified on device: please report (1) whether pause/resume feels right, (2) key-hold sound and release, (3) panel height on a small screen, (4) mixer strip height and the FX button size, (5) per-pattern track menu.
 - Interpretation made without asking: "raise the mixer tracks a bit" = taller faders for tracks, master unchanged. Tell Claude if it meant something else.
 - Open: Automation still has no button (decision pending from earlier session).
+
+---
+## Session: UI pass (Follow toggle, spinner, track height, thin mixer, filter names, double-tap delay)
+- Edited index.html: plLoop scroll line, toast CSS, `LN`/`calcTH`/`renderHeads`, mixer dB text, `renderPanel` slot/header + popup header (up/down/del/info moved there), `mpanel.onclick` n for popup buttons, 3 double-tap sites + `chooser` guard, and a new last `<script>` (follow button + `flMix2` CSS).
+- Assumption: file shows "Slot n" (not "Insert n") and has no "Double Kick" text; panel header now shows the selected track name only.
+- Unverified on device: please report (1) follow feel at 75%, (2) spinner look, (3) track height / number of visible tracks, (4) thin strips touch comfort, (5) 4-letter names + popup header buttons, (6) 380 ms menu delay.
+- Open: stutter after the 🛡 button (needs device check); Automation still has no button.
+
+---
+## Session: 7 tracks + fade
+- calcTH/trkHeads edited, `<style id="fadeTb">` appended before </body>. Unverified on device: fade height (38px), row height with 7 lanes.
+
+---
+## Session: 10 Insert lanes
+- Edited `calcTH` (minLN 10) and `fadeTb` CSS (radius restored). Unverified on device.
+
+---
+## Session: first 5 Inserts bigger
+- Touched every TH usage in the playlist (see PROJECT_STATE). If dragging/selection is off after lane 5, check LY/LI first. Unverified on device.
+
+---
+## Session: fade tuning
+- Only the `fadeTb` style changed. Unverified on device (tune the 22px overlap / alpha values if needed).
+
+---
+## Session: line removal
+- Only `fadeTb` changed (border removed, mask added on #pl). Unverified on device; if corners look less defined without the border, adjust the gradient alpha at 0px.
