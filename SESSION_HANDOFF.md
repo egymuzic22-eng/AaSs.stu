@@ -52,3 +52,10 @@ Attach with index.html + PROJECT_STATE.md in a new chat.
 ---
 ## Session: line removal
 - Only `fadeTb` changed (border removed, mask added on #pl). Unverified on device; if corners look less defined without the border, adjust the gradient alpha at 0px.
+
+
+---
+## Session: Pro parametric EQ
+- Replaced the `eq` case in `makeFx` with `eqMake` (worklet `aseq`), added the graphic editor script `asEQ` at the end of index.html, hooked `paramsHtml`/`renderPanel`/popup class. See PROJECT_STATE for details.
+- Unverified on device: touch precision of handles (hit radius 40 px), popup height on small screens, spectrum smoothness, how it sounds on real material. Please report (1) handle drag feel, (2) any click when moving points, (3) CPU with many tracks, (4) Auto Gain level.
+- Old EQ params (low/mid/high/mf/q) are still read for old projects; once a band is edited they are ignored.
