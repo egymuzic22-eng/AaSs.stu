@@ -1,3 +1,26 @@
+# AS.studio — PROJECT_STATE (update entry: stutter investigation — retired mixers kept running)
+
+Backup: `index.backup_before_stutterfix.html` = file before this change (byte-identical). To roll back, use it as index.html.
+Rule kept: no sample-rate/latencyHint/precision change, no DSP change (Auto-Tune/PSOLA/EQ/dynamics), no filter or feature removed, Phase 2 stages 1-7 all kept.
+
+## Finding (from code; the pre-Phase-2 backup was NOT available for a file comparison)
+- None of Phase 2's 7 stages touches the live playback graph, AudioContext options, the master limiter worklet or buffer scheduling (stage 1 tool, 2 recording only, 3/6 export only, 4 on-demand calibration, 5 one background fetch 6 s after launch, 7 canvas memory). The stutter is recorded as open before Phase 2 (🛡 button, earlier entries), so it is very likely pre-existing.
+- Playback itself is one pre-rendered mono AudioBuffer started once (`playMix`), so buffer scheduling is not a cause.
+- DEFECT found: when the mixer is rebuilt (`projAfter` = every project open/new; `syncLanes` = whenever the lane/channel set changes), the old mixer was only cut with `mx.mg.disconnect()`. Its master limiter worklet (`aslim`), WaveShaper 2x, 14 analysers and every old channel filter chain (EQ, Auto-Tune Real-time, dynamics worklets) were never killed. Analysers pull their whole upstream chain, and a worklet whose process() returns true stays alive, so each retired mixer can keep processing silence forever. The leak grows with every project open / lane change in a session, and the filter bypass buttons only control the CURRENT mixer, which fits "stutter even with all FX off".
+
+## Change (index.html, 3 spots only)
+1. New function `retireMixer(M)` (before `mkKnob`): disconnects mg, kills every old filter (`x.kill()`, the same call `rebuildChain` already uses), disconnects each channel (inn/f/pn so analysers stop pulling), sends `{end:1}` to the old limiter worklet (existing mechanism in class L) and disconnects it, the WaveShaper and the native limiter.
+2. `syncLanes`: `mx.mg.disconnect()` -> `retireMixer(mx)`.
+3. `projAfter`: same replacement.
+Nothing else changed (diff = 4 added lines + 2 replaced lines).
+
+## Verified / NOT verified
+- Verified: JS syntax of all 17 script blocks; mock test of `retireMixer` (call order, null input, throwing nodes); diff against the backup is exactly the 3 spots.
+- NOT verified (cannot be from here): that this is THE cause of the 0.5 s on / 0.5 s off pattern. It is a real, code-proven leak whose cost grows with session activity, but the perf tool's fresh-mixer 0.6x (an offline render of a new mixer, which has no leak) is NOT explained by it. No browser or phone was available; Chrome's exact pull/active-node behaviour is from the spec and my knowledge, not measured here.
+- Still unexplained if stutter remains after a clean start: the always-on master chain itself (aslim worklet + WaveShaper 2x + 14 analysers) on this phone. Missing to decide that: the full text of the app's 📊 report (EQ/Compressor/Auto-Tune/Reverb lines, cores) and the pre-Phase-2 backup file.
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: Auto-Tune window redesign — UI only)
 
 Rollback: the previous index.html (the one attached at the start of this session) is the pre-redesign file; use it as index.html to revert.
