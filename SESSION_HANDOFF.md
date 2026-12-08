@@ -1,9 +1,33 @@
 # AS.studio — SESSION_HANDOFF (update entry)
 
 Link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: Phase 2 (7 stages) for OPPO A5 Pro 4G
+- Backup of the previous file: `index.backup_before_phase2.html`. Details, numbers and test limits are in PROJECT_STATE.
+- New entries inside the existing 🛡 dialog: "📊 قياس الأداء" and "🎚 معايرة مزامنة التسجيل".
+- Please do on the phone, in this order: (1) open 🛡 -> 📊 and send the copied text (once idle, once while a project plays); (2) calibrate with phone speaker, no headphones/Bluetooth, quiet room, then record over a beat and check sync; (3) record a take and export WAV 16/24/32 + MP3 (do the first MP3 export while online; afterwards test it in airplane mode); (4) export a long project (3-5 min) and report any crash/reload; (5) zoom the Playlist out/in and drag/select clips.
+- Decisions pending: send `lame.min.js` (lamejs 1.2.1) to embed it permanently so MP3 never needs the first online load; decide whether true viewport-only Playlist drawing is worth it after seeing phone numbers; the 🛡 stutter needs the 📊 numbers (underruns, UI stalls).
+- Do not change Auto-Tune / PSOLA / EQ / dynamics engines or lower sample rate/precision without approval.
+
+---
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H
 Attach with index.html + PROJECT_STATE.md in a new chat.
 
-## Last session
+## Last session: Auto-Tune final review fixes A + B (Lanes)
+- Edited index.html in 3 places only: `tuneLanes()` slot lookup (+`+x.p.eng!==1`), `tuneLanes()` processing (Worker via `twRun(...,1)` with 3 retries and the original inline code as fallback), and `twRun` (optional 4th param `ln`, main-take behavior unchanged).
+- Previous file kept as `index.backup_before_lanes_fix.html` (safe reference). To roll back: use that file as index.html.
+- Verified in headless Chromium: lane output bit-identical Worker vs inline vs old; UI stall while tuning lanes 768 ms -> 28 ms; Real-time lanes no longer double-processed; fallback, cancel/restart, play/stop and export checks passed (details in PROJECT_STATE).
+- Please test on the real phone: play and export a project with Lanes that have Auto-Tune (Precise on one lane, Real-time on another), watch UI smoothness while the toast "Auto-Tune على ..." shows, and report any glitch or sound difference. Do not change DSP/PSOLA/Real-time/Formant/UI without approval.
+- Open optional item (not changed): leftover cancel ids in the Worker, harmless.
+
+---
+Link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H
+Attach with index.html + PROJECT_STATE.md in a new chat.
+
+## Previous session
 - Mixer window: removed Automation + Presets buttons; stability button now below the mixer; FL-Studio-style skin added (CSS override block "flMix" at the end of the script).
 - Unverified on device: please check the look and report what to adjust (e.g. strip width, colors, master strip size).
 - Open question: where should Automation be reopened from (it has no button now)?

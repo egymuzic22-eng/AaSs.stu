@@ -1,3 +1,59 @@
+# AS.studio — PROJECT_STATE (update entry: PHASE 2 — quality/performance pass for OPPO A5 Pro 4G)
+
+Backup: `index.backup_before_phase2.html` = file before this phase (byte-identical). To roll back, use it as index.html.
+Goal: highest sound quality + best performance together on the target phone. No sample-rate / precision reduction, no recording compression, no change to Auto-Tune / PSOLA / EQ / dynamics engines, no schema change (old projects load as before).
+
+## What changed (index.html only; 7 stages, each tested before the next)
+1. **Perf tool (read-only)**: 🛡 dialog -> "📊 قياس الأداء". Reports cores/RAM/screen, sampleRate, base/output latency, ctx state, underruns, JS heap, UI fps/stalls (2.5 s), sound-cache MB, and offline render speed in x-realtime for: EQ, Compressor, Auto-Tune Real-time, Reverb, and the current project mix. "نسخ النتائج" copies the text. Also shows last export timings (`window.__asLast.exp`). Code: last-but-three `<script id="asPerf">`.
+2. **Float32 recording path**: `TapRec.fin` now hands the captured Float32 (`rec.pcm`) straight to the two consumers (main record handler, hum/melody recorder) instead of WAV 16-bit -> decodeAudioData. MediaRecorder fallback path unchanged.
+3. **16-bit WAV export**: proper rounding + seeded TPDF dither (repeatable). 24-bit and 32-bit float output byte-identical to before for all finite samples (NaN now written as 0). MP3 pre-conversion now rounds instead of truncating.
+4. **Recording sync calibration**: 🛡 dialog -> "🎚 معايرة مزامنة التسجيل". 6 clicks from the speaker are captured by the mic; median delay stored in localStorage `recCal` (ms) and used by `TapRec.start` instead of outputLatency+input estimate. "رجوع للتلقائي" removes it. Code: `<script id="asCal">`.
+5. **MP3**: `<script id="asMp3">` overrides `mp3B`/`loadLame`: lamejs source cached (Cache Storage `as-lame-v1` + localStorage `lameSrc`; prefetched silently 6 s after launch when online; optional `<script type="text/plain" id="lameEmbedded">` with lame.min.js text is used first if present). Encoding in a Worker, 1.5 s chunks, max 3 in flight. Any failure falls back to the original main-thread `mp3B`.
+6. **Export memory**: new `wavBA` (chunked, blob-by-reference, output identical to `wavB`) used by `doSave`; `doSave` releases mix buffers after encoding and trims the Pro Sound cache to 35% first; records `window.__asLast.exp`. Sound-cache cap now `clamp(deviceMemory*17.5 MB, 48, 140 MB)` (8 GB devices unchanged at 140 MB, 4 GB -> 70 MB). Stems export still uses `wavB` (unchanged).
+7. **Playlist canvas**: backing-store area capped (`window.__plArea` = clamp(deviceMemory*3 MP, 6, 16 MP)), and the canvas is no longer re-allocated when its size is unchanged (`ctx.reset()`). CSS size/hit-testing untouched. NOTE: the earlier "150 MB" estimate in the assessment was too high — the existing code already limited the backing store; measured worst case at DPR 2 was 64-68 MB.
+
+## Measured (headless Chromium on a 1-core Linux sandbox — NOT the phone)
+- Stage 2: quiet material (-62 dBFS) through the old path kept 30.3 dB SNR and 53 distinct levels; new path keeps all 1947 float levels. Old stop-conversion for a 5-min take: 1.8 s and ~200 MB transient; new: none. Both record paths ran end to end with a fake mic (clip created, no errors).
+- Stage 3: 0.4 LSB tone: old output 0, new 0.403; 1.5 LSB tone: old 0.958 with 3rd harmonic 0.237, new 1.502 with 0.003. Silence stays within +-1 LSB. Encoder 6 s: 43 ms vs 14 ms (extra cost of dither on desktop).
+- Stage 4: detector error 0.02 ms on synthetic delays 20-410 ms; rejects silence; in-page loopback (37 ms DelayNode) measured 58.6 ms with 0 spread (MediaStream path adds its own ~22 ms) — plumbing verified; `recCal` verified to override comp.
+- Stage 5: with a MOCK lamejs (real library not reachable here): Worker output byte-identical to main-thread; works after reload with CDN blocked (served from cache); Worker-blocked fallback works; no cache + no network rejects and the existing toast path handles it.
+- Stage 6: `wavBA` == `wavB` for 16/24/32-bit; 5-min stereo 16-bit export: extra peak RSS 176 -> 128 MB, 1001 -> 680 ms. All 6 export formats saved and WAVs decode (2 ch, correct length).
+- Stage 7: identical pixels where the cap is inactive; worst case 64-68 MB -> 46 MB (4 GB class) / 61 MB (8 GB class); small softness only where capped.
+
+## NOT tested (needs the real phone)
+Perf-tool numbers on the phone; real acoustic calibration (speaker->mic, wired/Bluetooth routes differ); real lamejs inside the Worker and the online first-launch cache; real memory peaks/crashes on long exports; touch behavior of the Playlist after the canvas change; whether the 🛡 stutter is solved (cause still unmeasured); battery.
+Known pre-existing: console 404 for `sw.js` when served without it (not part of the delivered files).
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: Auto-Tune final review fixes A + B for Lanes)
+
+## Change (index.html only, 3 spots; backup kept as index.backup_before_lanes_fix.html = previous file, byte-identical)
+- **Fix A** — `tuneLanes()` (var LT/LTc line): the Auto-Tune slot lookup now has `&&+x.p.eng!==1`, same rule as `atSlot()`. Lanes whose Auto-Tune is set to Real-time are no longer offline-tuned in addition to the AudioWorklet (that was double correction).
+- **Fix B** — `tuneLanes()` now sends each lane to the existing Worker through `twRun(x,s,'L'+id+'|'+key,1)`. Up to 3 attempts if the job is cancelled (`TWC`); it waits for the main-take job (`tP`) first so jobs never overlap. If the Worker is unavailable, fails, or times out, the original inline `analyze -> offsets -> psola` code runs unchanged as fallback.
+- `twRun(x,s,key,ln)` got one optional 4th parameter `ln`. With `ln` set it skips the main-take `tKey` check and the `setAt` status text; without it (main take) behavior is identical to before.
+- NOT touched: detect/cleanPitch/nearest/analyze/offsets/psola, the Worker source, the Real-time AudioWorklet, Formant/Pitch settings, UI, other effects, cache keys (`LTc`).
+
+## Tested in headless Chromium (desktop, synthetic voice, 2 x 20 s Precise lanes + 1 Real-time lane)
+- Fix A: new file tunes only the Precise lanes; the old file also tuned the Real-time lane (double processing confirmed before, gone after).
+- Fix B output: lane audio from Worker == inline fallback == old inline code, bit-identical (same FNV hash on all 3 paths).
+- UI freeze while tuning lanes: longest main-thread stall 768 ms (old) -> 28 ms (new). Total time about the same (5.1 s Worker vs 3.7-4.5 s inline for 40 s of lane audio).
+- Cache: second `tuneLanes()` call returns instantly (0 ms).
+- Fallback: forcing `Worker` constructor to throw -> output identical, `TWok=false`, no errors; Worker disabled -> inline gives identical output.
+- Cancel/restart: changing the main take while a lane job runs calls `twCancel` once, the lane job restarts, finishes with identical output, `TWj` empty, `TWcur` null.
+- Play then Stop during lane preparation, then Play again: no errors, finishes, no leaked jobs.
+- Export (`mix()`): new vs old export (Precise-only lanes) relative RMS difference 1e-7, which is the same as run-to-run noise of the browser's own audio renderer on the same file (exports are not bit-exact in either version). Worker vs inline export also 1e-7. Peak 0.937 both, no NaN.
+- Script syntax check: 13 script blocks, 0 errors; page loads with no page errors.
+
+## NOT tested (needs real phone)
+- Real device CPU/heat/memory, UI smoothness while lanes are processed, Worker behavior on mobile Safari/iOS and Android Chrome.
+- Real human voice (only synthetic voice used), projects with many lanes or very long audio, the 60-second psola kill path.
+- Listening comparison; Quarter-tone scales beyond the ones tested.
+
+## Status of Auto-Tune closure
+- The two blocking findings from the review are fixed in code and verified on Chromium. Final closure still needs the phone test above. Open optional item: stale cancel ids stay in the Worker `CX` set until the Worker idles out (about 60 s), harmless, not changed.
+
+---
 # AS.studio — PROJECT_STATE (update entry: Mixer window redesign)
 
 Published link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H

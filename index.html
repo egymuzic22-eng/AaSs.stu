@@ -425,9 +425,9 @@ function loadWK(c){if(c._wk)return Promise.resolve(true);if(!c.audioWorklet)retu
 const LO={numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'};
 function attachLim(M){if(!M||M.wl||!M.c._wk)return;try{const w=new AudioWorkletNode(M.c,'aslim',LO);M.mg.disconnect(M.lim);M.mg.connect(w);w.connect(M.sc||M.dest);M.wl=w}catch(e){}}
 class TapRec{constructor(src,st){this.st=st;this.mimeType='audio/wav';this.state='inactive';this.ch=[];const n=this.n=new AudioWorkletNode(ctx,'astap',{numberOfOutputs:1,outputChannelCount:[1]});this.z=ctx.createGain();this.z.gain.value=0;src.connect(n);n.connect(this.z);this.z.connect(ctx.destination);n.port.onmessage=e=>{if(e.data.end)this.fin();else this.ch.push(e.data)}}
-start(){this.T0=ctx.currentTime;const tr=this.st.getAudioTracks()[0],q=tr&&tr.getSettings?tr.getSettings():{};this.comp=(ctx.outputLatency||ctx.baseLatency||0)+(+q.latency||0);this.state='recording'}
+start(){this.T0=ctx.currentTime;const tr=this.st.getAudioTracks()[0],q=tr&&tr.getSettings?tr.getSettings():{};this.comp=(ctx.outputLatency||ctx.baseLatency||0)+(+q.latency||0);{const c0=lsg('recCal');if(c0!=null&&c0!==''&&isFinite(+c0)&&+c0>=0&&+c0<2000)this.comp=+c0/1000}this.state='recording'}
 stop(){if(this.state==='inactive')return;this.state='inactive';this.n.port.postMessage('stop')}
-fin(){try{this.n.disconnect();this.z.disconnect()}catch(e){}const y=TapRec.cut(this.ch,this.T0+this.comp,SR);this.ondataavailable&&this.ondataavailable({data:wav(y,y,SR)});this.onstop&&this.onstop()}
+fin(){try{this.n.disconnect();this.z.disconnect()}catch(e){}const y=TapRec.cut(this.ch,this.T0+this.comp,SR);this.pcm=y;this.ondataavailable&&this.ondataavailable({data:new Blob([],{type:'audio/wav'}),pcm:y});this.onstop&&this.onstop()}
 static cut(ch,t0,sr){let tot=0;ch.forEach(m=>tot+=m.d.length);const a=new Float32Array(tot);let o=0;ch.forEach(m=>{a.set(m.d,o);o+=m.d.length});if(!ch.length)return a;const sk=Math.round((t0-ch[0].t)*sr);if(sk>=0)return a.slice(Math.min(sk,tot));const y=new Float32Array(tot-sk);y.set(a,-sk);return y}}
 
 /* ===== Studio Dev 1: Vocal Presets (real FX chains, fully editable) ===== */
@@ -724,7 +724,7 @@ $('recBtn').onclick=async()=>{if(cntIn){cntIn=false;return}if(rec){rec.stop();re
 try{AC();const st=await getMic();
 const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);const ch=[];rec=ctx._wk?new TapRec(src,st):new MediaRecorder(st);rec.ondataavailable=e=>ch.push(e.data);
 rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());stopBeat();const r=rec;rec=null;$('recBtn').classList.remove('on');$('recBtn').textContent='● تسجيل جديد';
-cancelAnimationFrame(tkMet);$('inMet').hidden=true;try{const buf=await ctx.decodeAudioData(await new Blob(ch,{type:r.mimeType}).arrayBuffer()),dta=buf.getChannelData(0).slice();const tk=takeAdd(dta.slice(),recAt,r._cut);if($('tkMode').checked)toast('🎙 Take '+tk.n+' اتحفظ — اسمعه واختار الأفضل');else{if(PUNCH){punchCut(tgtLane||0,recAt,recAt+dta.length/SR);stopP()}addClip(dta,recAt);toast('تم التسجيل ✅ أضف Auto-Tune من فلاتر قناة الصوت');schedTune()}if(curProj)projSave(curProj);}catch(e){toast('تعذّر قراءة التسجيل')}refresh()};
+cancelAnimationFrame(tkMet);$('inMet').hidden=true;try{let dta;if(r.pcm){dta=r.pcm;r.pcm=null}else{const buf=await ctx.decodeAudioData(await new Blob(ch,{type:r.mimeType}).arrayBuffer());dta=buf.getChannelData(0).slice()}const tk=takeAdd(dta.slice(),recAt,r._cut);if($('tkMode').checked)toast('🎙 Take '+tk.n+' اتحفظ — اسمعه واختار الأفضل');else{if(PUNCH){punchCut(tgtLane||0,recAt,recAt+dta.length/SR);stopP()}addClip(dta,recAt);toast('تم التسجيل ✅ أضف Auto-Tune من فلاتر قناة الصوت');schedTune()}if(curProj)projSave(curProj);}catch(e){toast('تعذّر قراءة التسجيل')}refresh()};
 recAt=phT;if(CNT){cntIn=true;const spb=60/$('bpm').value,t0c=ctx.currentTime+.15;for(let i=0;i<CNT*4;i++)click(t0c+i*spb,i%4===0);toast('⏱ عدّ تنازلي...');$('recBtn').classList.add('on');$('recBtn').textContent='■ إلغاء';await new Promise(r=>setTimeout(r,(.15+CNT*4*spb)*1000));if(!cntIn){st.getTracks().forEach(t=>t.stop());rec=null;$('recBtn').classList.remove('on');$('recBtn').textContent='● تسجيل جديد';return}cntIn=false}
 if(PUNCH&&raw)monClips(ctx.currentTime+.02,phT);if($('withBeat').checked)startBeat(ctx.currentTime+0.1,phT);rec.start();recHook(st);tlStart=ctx.currentTime-phT;recT=performance.now();$('recBtn').classList.add('on');$('recBtn').textContent='■ إيقاف التسجيل';mLoop()}
 catch(e){rec=null;micErr(e)}};
@@ -733,11 +733,33 @@ let tP=null,tKey='',tInfo=null,atMsg='',playTok=0;
 const atSlot=()=>ST.ch[0].fxOff?null:(ST.ch[0].fx.find(x=>x&&x.t==='atune'&&x.on&&+x.p.eng!==1)||null);
 function setAt(m){atMsg=m;const e=$('atst');if(e)e.textContent=m}
 function schedTune(){clearTimeout(schedTune.h);schedTune.h=setTimeout(()=>{if(raw&&atSlot())tuneNow()},450)}
-function tuneNow(){if(!raw)return Promise.resolve(null);const x=getRaw(),s=atSlot();if(!s)return Promise.resolve(x);
-const key=[$('lat').value,raw.length,s.p.key,s.p.sc,Math.round(s.p.str),Math.round(s.p.spd),Math.round(s.p.hum||0),Math.round(s.p.flex||0),s.p.fp].join();if(tP&&tKey===key)return tP;tKey=key;
-return tP=(async()=>{setAt('⏳ تحليل الصوت...');const mid=await analyze(x,SR,q=>{if(tKey===key)setAt('⏳ تحليل '+Math.round(q*100)+'%')});
+/*TW-BEGIN Phase1: tuneNow -> Web Worker (Blob) with automatic inline fallback. detect/cleanPitch/nearest/analyze/offsets/psola are unchanged; the Worker source is built from their own toString().*/
+const TWC={c:1};let TW=null,TWok=null,TWrdy=null,TWrdyRes=null,TWid=0,TWj={},TWcur=null,TWtm=0,TWidleT=0,TWwd=0,TWurl='';
+function twSrc(){return [detect,cleanPitch,nearest,analyze,offsets,psola].map(f=>f.toString()).join('\n')+'\nconst CX=new Set();onmessage=async e=>{const m=e.data;if(m.ping){postMessage({ready:1});return}if(m.cancel){CX.add(m.cancel);return}const id=m.id;try{const mid=await analyze(m.x,m.sr,q=>{if(CX.has(id))throw"C";postMessage({id,p:q})});if(CX.has(id))throw"C";const o=offsets(mid,m.key,m.sc,m.str,m.spd,m.hum,m.flex,m.dt);await new Promise(r=>setTimeout(r,10));if(CX.has(id))throw"C";postMessage({id,stage:"psola"});const y=psola(m.x,o,mid,m.fp,m.sr);CX.delete(id);postMessage({id,done:1,y,mid,o},[y.buffer])}catch(er){const c=er==="C";CX.delete(id);postMessage({id,err:c?"C":String(er&&er.message||er)})}}'}
+function twKill(){const w=TW;TW=null;clearTimeout(TWtm);clearTimeout(TWwd);if(w){try{w.terminate()}catch(_){}}try{if(TWurl)URL.revokeObjectURL(TWurl)}catch(_){}TWurl=''}
+function twFail(){twKill();TWok=false;if(TWrdyRes){TWrdyRes(false);TWrdyRes=null}for(const k in TWj){const j=TWj[k];delete TWj[k];j.rej('F')}TWcur=null}
+/*stall watchdog: any message from the Worker re-arms it; if a job gets no message for 40s + audio length, the Worker is dropped and the inline engine takes over*/
+function twWatch(){clearTimeout(TWwd);const c=TWcur;if(!c)return;TWwd=setTimeout(()=>{if(TWcur===c&&TW)twFail()},40000+c.j.len/SR*1000)}
+function twIdle(){clearTimeout(TWidleT);TWidleT=setTimeout(()=>{if(TW&&!TWcur){twKill();TWok=null}},60000)}
+function twGet(){if(TWok===false||typeof Worker==='undefined'||typeof Blob==='undefined'){TWok=false;return null}if(TW)return TW;
+try{TWurl=URL.createObjectURL(new Blob([twSrc()],{type:'text/javascript'}));const w=new Worker(TWurl);TW=w;TWrdy=new Promise(r=>{TWrdyRes=r});
+w.onmessage=e=>twMsg(w,e.data);w.onerror=e=>{try{e.preventDefault()}catch(_){}if(TW===w)twFail()};w.onmessageerror=()=>{if(TW===w)twFail()};
+TWtm=setTimeout(()=>{if(TW===w&&!w._r)twFail()},4000);w.postMessage({ping:1});return w}catch(er){twFail();return null}}
+function twMsg(w,m){if(TW!==w)return;twWatch();if(m.ready){w._r=1;TWok=true;clearTimeout(TWtm);try{URL.revokeObjectURL(TWurl)}catch(_){}if(TWrdyRes){TWrdyRes(true);TWrdyRes=null}return}
+const j=TWj[m.id];if(!j)return;if(m.p!=null){j.onp(m.p);return}if(m.stage){j.stage=m.stage;return}
+delete TWj[m.id];if(TWcur&&TWcur.id===m.id)TWcur=null;twWatch();twIdle();if(j.cx||m.err==='C')j.res(TWC);else if(m.done)j.res({y:m.y,mid:m.mid,o:m.o});else j.rej('E')}
+function twCancel(c){const j=c.j;j.cx=1;if(TW)TW.postMessage({cancel:c.id});if(j.stage==='psola'&&j.len>SR*60&&TW){twKill();TWok=null;delete TWj[c.id];TWcur=null;j.res(TWC)}}
+async function twRun(x,s,key,ln){const w=twGet();if(!w)return null;if(!(await TWrdy)||TW!==w)return null;if(!ln&&tKey!==key)return TWC;clearTimeout(TWidleT);
+const id=++TWid,xc=x.slice();if(!ln)setAt('⏳ تحليل الصوت...');return new Promise((res,rej)=>{const j={res,rej,stage:'',cx:0,len:xc.length,onp:q=>{if(!ln&&tKey===key)setAt('⏳ تحليل '+Math.round(q*100)+'%')}};TWj[id]=j;TWcur={id,key,j};twWatch();
+w.postMessage({id,x:xc,sr:SR,key:+s.p.key,sc:SCALES[SCK[s.p.sc|0]],str:s.p.str/100,spd:s.p.spd/100,hum:(+s.p.hum||0)/100,flex:(+s.p.flex||0)/100,dt:1024/SR,fp:(s.p.fp==null?100:+s.p.fp)/100},[xc.buffer])})}
+async function tuneInline(x,s,key){setAt('⏳ تحليل الصوت...');const mid=await analyze(x,SR,q=>{if(tKey===key)setAt('⏳ تحليل '+Math.round(q*100)+'%')});
 const o=offsets(mid,+s.p.key,SCALES[SCK[s.p.sc|0]],s.p.str/100,s.p.spd/100,(+s.p.hum||0)/100,(+s.p.flex||0)/100,1024/SR);await new Promise(r=>setTimeout(r,10));const y=psola(x,o,mid,(s.p.fp==null?100:+s.p.fp)/100,SR);
-if(tKey===key){tInfo={mid,o};setAt(mid.some(a=>!isNaN(a))?'✅ تم تصحيح النغمة':'⚠️ لم يتم التقاط نغمة واضحة، غنِّ أقرب للميكروفون');drawViz()}return y})()}
+if(tKey===key){tInfo={mid,o};setAt(mid.some(a=>!isNaN(a))?'✅ تم تصحيح النغمة':'⚠️ لم يتم التقاط نغمة واضحة، غنِّ أقرب للميكروفون');drawViz()}return y}
+function tuneNow(){if(!raw)return Promise.resolve(null);const x=getRaw(),s=atSlot();if(!s)return Promise.resolve(x);
+const key=[$('lat').value,raw.length,s.p.key,s.p.sc,Math.round(s.p.str),Math.round(s.p.spd),Math.round(s.p.hum||0),Math.round(s.p.flex||0),s.p.fp].join();if(tP&&tKey===key)return tP;if(TWcur&&TWcur.key!==key)twCancel(TWcur);tKey=key;
+return tP=(async()=>{if(TWok!==false){try{const r=await twRun(x,s,key);if(r===TWC)return (await tuneNow())||x;if(r){if(tKey===key){tInfo={mid:r.mid,o:r.o};setAt(r.mid.some(a=>!isNaN(a))?'✅ تم تصحيح النغمة':'⚠️ لم يتم التقاط نغمة واضحة، غنِّ أقرب للميكروفون');drawViz()}return r.y}}catch(er){}}
+return tuneInline(x,s,key)})()}
+/*TW-END*/
 function drawViz(){const cv=$('atviz');if(!cv||!tInfo)return;const c=cv.getContext('2d'),w=cv.width,hh=cv.height,m=tInfo.mid,o=tInfo.o;c.clearRect(0,0,w,hh);const v=[...m].filter(a=>!isNaN(a));if(!v.length)return;
 const lo=Math.min(...v)-2,hi=Math.max(...v)+2,Y=a=>hh-(a-lo)/(hi-lo)*hh;c.strokeStyle='rgba(180,190,200,.15)';for(let n=Math.ceil(lo);n<=hi;n++){c.beginPath();c.moveTo(0,Y(n));c.lineTo(w,Y(n));c.stroke()}
 for(let i=0;i<m.length;i++){if(isNaN(m[i]))continue;const x=i/m.length*w;c.fillStyle='#9a94b3';c.fillRect(x,Y(m[i]),2,2);c.fillStyle='#ec4899';c.fillRect(x,Y(m[i]+o[i]),2.5,2.5)}}
@@ -759,11 +781,17 @@ d.innerHTML=`<div style="background:#2a2f34;color:#e6edf3;border-radius:14px;pad
 const EXF=[['WAV 16-bit','wav',16],['WAV 24-bit (استوديو)','wav',24],['WAV 32-bit Float','wav',32],['MP3 320 kbps','mp3',320],['MP3 192 kbps','mp3',192],['MP3 128 kbps (حجم صغير)','mp3',128]];
 const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};let exI=+(lsg('exI')||0);var exN=+(lsg('exN')||0),exT=+(lsg('exT')||0);
 function wavB(L,R,sr,bits){const by=bits/8,n=L.length,ba=by*2,b=new DataView(new ArrayBuffer(44+n*ba)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*ba,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,bits===32?3:1,true);b.setUint16(22,2,true);b.setUint32(24,sr,true);b.setUint32(28,sr*ba,true);b.setUint16(32,ba,true);b.setUint16(34,bits,true);w(36,'data');b.setUint32(40,n*ba,true);
-let o=44;for(let i=0;i<n;i++)for(const s of [L[i],R[i]]){const v=Math.max(-1,Math.min(1,s));if(bits===16)b.setInt16(o,v*32767,true);else if(bits===24){const x=Math.round(v*8388607);b.setUint8(o,x&255);b.setUint8(o+1,(x>>8)&255);b.setUint8(o+2,(x>>16)&255)}else b.setFloat32(o,v,true);o+=by}return new Blob([b],{type:'audio/wav'})}
+let o=44;
+if(bits===16){/* TPDF dither (+-1 LSB, seeded => repeatable) + proper rounding; replaces plain truncation */
+let sd=0x9E3779B9|0;const rn=()=>{sd^=sd<<13;sd^=sd>>>17;sd^=sd<<5;return(sd>>>0)/4294967296};
+for(let i=0;i<n;i++){let a=L[i],c=R[i];a=a>1?1:a<-1?-1:a;c=c>1?1:c<-1?-1:c;let x=Math.round(a*32767+rn()-rn()),y=Math.round(c*32767+rn()-rn());x=x>32767?32767:x<-32768?-32768:x;y=y>32767?32767:y<-32768?-32768:y;b.setInt16(o,x,true);b.setInt16(o+2,y,true);o+=4}}
+else if(bits===24){for(let i=0;i<n;i++){for(let k=0;k<2;k++){const s=k?R[i]:L[i],v=s>1?1:s<-1?-1:s,x=Math.round(v*8388607);b.setUint8(o,x&255);b.setUint8(o+1,(x>>8)&255);b.setUint8(o+2,(x>>16)&255);o+=3}}}
+else{for(let i=0;i<n;i++){let a=L[i],c=R[i];a=a!==a?0:a>1?1:a<-1?-1:a;c=c!==c?0:c>1?1:c<-1?-1:c;b.setFloat32(o,a,true);b.setFloat32(o+4,c,true);o+=8}}
+return new Blob([b],{type:'audio/wav'})}
 function loadLame(){return window.lamejs?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)})}
-async function mp3B(L,R,sr,k){await loadLame();const e=new lamejs.Mp3Encoder(2,sr,k),c=v=>{const a=new Int16Array(v.length);for(let i=0;i<v.length;i++)a[i]=Math.max(-1,Math.min(1,v[i]))*32767;return a},l=c(L),r=c(R),out=[];for(let i=0;i<l.length;i+=1152){const m=e.encodeBuffer(l.subarray(i,i+1152),r.subarray(i,i+1152));m.length&&out.push(m)}const f=e.flush();f.length&&out.push(f);return new Blob(out,{type:'audio/mpeg'})}
+async function mp3B(L,R,sr,k){await loadLame();const e=new lamejs.Mp3Encoder(2,sr,k),c=v=>{const a=new Int16Array(v.length);for(let i=0;i<v.length;i++)a[i]=Math.round(Math.max(-1,Math.min(1,v[i]))*32767);return a},l=c(L),r=c(R),out=[];for(let i=0;i<l.length;i+=1152){const m=e.encodeBuffer(l.subarray(i,i+1152),r.subarray(i,i+1152));m.length&&out.push(m)}const f=e.flush();f.length&&out.push(f);return new Blob(out,{type:'audio/mpeg'})}
 $('save').onclick=()=>{if(!raw)return;chooser('⬇️ اختار صيغة التصدير',EXF.map((f,i)=>[(i===exI?'✓ ':'')+f[0],()=>{exI=i;lss('exI',i);doSave()}]).concat([['📊 قياس مستوى الأغنية (LUFS)',()=>setTimeout(measureLU,0)],['🧩 تصدير Stems (كل قناة لوحدها — ZIP)',()=>setTimeout(stemsExport,0)],['⚡ تصدير مباشر WebM/MP4 (من غير ZIP)',()=>setTimeout(webmExport,0)],['🔔 ذيل الصدى بعد نهاية الأغنية: '+(exT?exT+' ث':'من غير ذيل (النهاية بالظبط)'),()=>{exT=exT===0?2:exT===2?4:0;lss('exT',exT);toast('🔔 '+(exT?'هيتضاف ذيل '+exT+' ث للتصدير':'التصدير هيقف عند آخر ميزان بالظبط'))}],['🎚 ضبط المستوى عند التصدير: '+EXNL[exN],()=>{exN=(exN+1)%3;lss('exN',exN);toast('🎚 '+EXNL[exN]+' — بيتطبّق وقت التصدير')}]]))};
-async function doSave(){const F=EXF[exI];toast('جاري التصدير...');const mb=await mix(),L=mb.getChannelData(0),R=mb.getChannelData(1),fn='AS-studio-song.'+F[1];NRMapply(L,R);let blob;try{blob=F[1]==='mp3'?await mp3B(L,R,SR,F[2]):wavB(L,R,SR,F[2])}catch(e){return toast('تعذّر التصدير بالصيغة دي')}
+async function doSave(){const F=EXF[exI];toast('جاري التصدير...');const tS=performance.now();try{window.__proCache&&__proCache.trim(.35)}catch(e){}let mb=await mix(),L=mb.getChannelData(0),R=mb.getChannelData(1);const fn='AS-studio-song.'+F[1],tM=performance.now();NRMapply(L,R);let blob;try{if(F[1]==='mp3')blob=await mp3B(L,R,SR,F[2]);else{try{blob=await wavBA(L,R,SR,F[2])}catch(e){blob=wavB(L,R,SR,F[2])}}}catch(e){return toast('تعذّر التصدير بالصيغة دي')}try{window.__asLast=Object.assign(window.__asLast||{},{exp:{fmt:F[0],sec:+(L.length/SR).toFixed(1),renderMs:Math.round(tM-tS),encodeMs:Math.round(performance.now()-tM),outMB:+(blob.size/1048576).toFixed(1)}})}catch(e){}mb=null;L=R=null;
 let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
 if(!dl)return showFile(blob,fn,'التنزيل المباشر مش متاح في العرض ده. افتح التطبيق من المتصفح، أو جرّب الأزرار تحت.');
 const go=async(b,n)=>{await dl.save({filename:n,data:b});toast('تم الحفظ ✅')};
@@ -785,8 +813,8 @@ let tlStart=0,minBars=0,zc=60,wn=0;const RH=26;let PXB=110,TH=70;function LH(i){
 const barSec=()=>60/$('bpm').value*4;
 const fmtT=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 function plBars(){const sc=$('plscroll'),vis=Math.max(4,Math.ceil(((sc&&sc.clientWidth)||360)/PXB)),eb=endBars(),want=Math.max(eb,minBars,vis),cap=Math.max(vis,Math.min(40000,Math.max(300,Math.floor(60000/PXB))));return Math.min(want,cap)}
-function drawPL(){calcTH();const cv=$('plc'),nb=plBars(),W=nb*PXB,H=LY(LN()+BK()),dp=Math.max(0.25,Math.min(2,window.devicePixelRatio||1,12000/W));
-cv.width=W*dp;cv.height=H*dp;cv.style.width=W+'px';cv.style.height=H+'px';const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);
+function drawPL(){calcTH();const cv=$('plc'),nb=plBars(),W=nb*PXB,H=LY(LN()+BK()),pa=window.__plArea||(window.__plArea=Math.max(6e6,Math.min(16e6,(+navigator.deviceMemory||4)*3e6))),dp=Math.max(0.25,Math.min(2,window.devicePixelRatio||1,12000/W,Math.sqrt(pa/Math.max(1,W*H))));
+const bw=Math.floor(W*dp),bh=Math.floor(H*dp),c=cv.getContext('2d');if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}else if(c.reset)c.reset();else cv.width=bw;cv.style.width=W+'px';cv.style.height=H+'px';c.setTransform(dp,0,0,dp,0,0);
 c.fillStyle='#12161b';c.fillRect(0,0,W,H);for(let t=0;t<LN()+BK();t++){c.fillStyle=t%2?'#171c22':'#1a2027';c.fillRect(0,LY(t),W,LH(t)-1)}
 c.fillStyle='#1e242b';c.fillRect(0,0,W,RH);c.font='600 10px system-ui,sans-serif';c.textBaseline='middle';
 const bst=PXB>=6?1:Math.ceil(6/PXB/4)*4,ls=Math.ceil(Math.max(PXB>40?1:4,34/PXB)/bst)*bst;for(let b=0;b<=nb;b+=bst){const x=b*PXB+.5;c.strokeStyle=b%4?'#242c34':'#3a4652';c.beginPath();c.moveTo(x,b%4?RH-8:0);c.lineTo(x,H);c.stroke();if(PXB>=90)for(let q=1;q<4;q++){c.strokeStyle='#1d242b';c.beginPath();c.moveTo(x+q*PXB/4,RH);c.lineTo(x+q*PXB/4,H);c.stroke()}if(b<nb&&b%ls===0){c.fillStyle='#8fa3b3';c.fillText(String(b+1),x+4,RH/2)}}
@@ -831,8 +859,8 @@ function flatten(){tP=null;tKey='';tInfo=null;syncLanes();LB={};const en=Math.ro
 function syncLanes(){const n=VN();let ch=false;for(let k=2;k<=n;k++)if(!ST.ch.some(c=>c.id==='v'+k)){const at=ST.ch.findIndex(c=>c.id==='kick');ST.ch.splice(at,0,{id:'v'+k,n:'صوت '+k,c:'#f472b6',p:.923,d:.923,pan:0,mute:false,solo:false,fx:Array(10).fill(null)});ch=true}
 ST.ch=ST.ch.filter(c=>{const m=/^v(\d+)$/.exec(c.id);if(m&&+m[1]>n){ch=true;return false}return true});if(!ST.ch.some(c=>c.id===sel))sel='v';if(ch){if(ctx&&mx){try{mx.mg.disconnect()}catch(e){}mx=buildMixer(ctx,ctx.destination,true)}renderMixer()}}
 function chBuf(id){return id==='v'?raw:LB[id]}
-var LT={},LTc={};async function tuneLanes(){LT={};for(const id of Object.keys(LB)){const ch=ST.ch.find(c=>c.id===id),s=ch&&!ch.fxOff&&ch.fx.find(x=>x&&x.t==='atune'&&x.on);if(!s)continue;const x=LB[id],key=[x.length,s.p.key,s.p.sc,Math.round(s.p.str),Math.round(s.p.spd),Math.round(s.p.hum||0),Math.round(s.p.flex||0),s.p.fp].join();
-if(LTc[id]&&LTc[id].k===key&&LTc[id].x===x){LT[id]=LTc[id].y;continue}toast('⏳ Auto-Tune على '+ch.n+'...');const mid=await analyze(x,SR,()=>{});const y=psola(x,offsets(mid,+s.p.key,SCALES[SCK[s.p.sc|0]],s.p.str/100,s.p.spd/100,(+s.p.hum||0)/100,(+s.p.flex||0)/100,1024/SR),mid,(s.p.fp==null?100:+s.p.fp)/100,SR);LTc[id]={k:key,x,y};LT[id]=y}return LT}
+var LT={},LTc={};async function tuneLanes(){LT={};for(const id of Object.keys(LB)){const ch=ST.ch.find(c=>c.id===id),s=ch&&!ch.fxOff&&ch.fx.find(x=>x&&x.t==='atune'&&x.on&&+x.p.eng!==1);if(!s)continue;const x=LB[id],key=[x.length,s.p.key,s.p.sc,Math.round(s.p.str),Math.round(s.p.spd),Math.round(s.p.hum||0),Math.round(s.p.flex||0),s.p.fp].join();
+if(LTc[id]&&LTc[id].k===key&&LTc[id].x===x){LT[id]=LTc[id].y;continue}toast('⏳ Auto-Tune على '+ch.n+'...');let y=null;if(TWok!==false){for(let a=0;a<3&&!y;a++){try{try{if(tP)await tP}catch(e){}const r=await twRun(x,s,'L'+id+'|'+key,1);if(r===TWC)continue;if(r&&r.y)y=r.y;else break}catch(er){break}}}if(!y){const mid=await analyze(x,SR,()=>{});y=psola(x,offsets(mid,+s.p.key,SCALES[SCK[s.p.sc|0]],s.p.str/100,s.p.spd/100,(+s.p.hum||0)/100,(+s.p.flex||0)/100,1024/SR),mid,(s.p.fp==null?100:+s.p.fp)/100,SR)}LTc[id]={k:key,x,y};LT[id]=y}return LT}
 (()=>{const st=document.createElement('style');st.textContent=`.mixwrap{flex-wrap:nowrap!important;align-items:stretch!important;background:#12161b!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;overflow:hidden}
 .mixer{flex:3 1 0!important;min-width:0;background:linear-gradient(#181d24,#0f1318)!important;gap:5px!important;padding:8px 6px!important}
 .mpanel{flex:1 1 0!important;min-width:0!important;background:#151a20!important;border-left:1px solid rgba(255,255,255,.07)!important;padding:6px 4px!important;overflow-y:auto}
@@ -1297,7 +1325,7 @@ chooser('🧹 تنظيف الصوت<br><span style="font-weight:400;font-size:11
 document.querySelectorAll('.win .wt').forEach(t=>{if(t.querySelector('.wbt'))return;const x=t.querySelector('.wx'),w=t.parentElement,b=document.createElement('button');b.className='wsz';b.setAttribute('aria-label','حجم النافذة');b.textContent='⬍';const g=document.createElement('div');g.className='wbt';g.appendChild(b);if(x)g.appendChild(x);t.appendChild(g);
 b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{const full=w.classList.contains('wfull'),mini=w.classList.contains('wmini');w.classList.remove('wfull','wmini');if(!full&&!mini){w.classList.add('wfull');b.textContent='⬆'}else if(full){w.classList.add('wmini');b.textContent='⬇'}else b.textContent='⬍'}})})();
 function openPresets(){if(!/^v\d*$/.test(sel))sel='v';chooser('✨ Presets للصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">بتتطبّق على قناة الصوت المحددة (والأوتوتيون بيحافظ على إعداداته)</span>',VPRE.map((p,k)=>[p[0]+' — '+p[1],()=>setTimeout(()=>vpApply(k),0)]))}
-(()=>{const mixw=$('w-mix'),recw=$('w-rec');if(mixw){const b=document.createElement('button');b.className='btn';b.id='stbBtn';b.textContent='🛡 ثبات الصوت (لو فيه تقطيع)';b.onclick=()=>{const m=lsg('perf'),cur=m==='fast'?'fast':m==='stable'?'stable':'max',set=v=>{lss('perf',v);toast('اتحفظ — اقفل التطبيق وافتحه تاني')};chooser('🛡 وضع الصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">التغيير بيتطبّق بعد ما تقفل التطبيق وتفتحه تاني (شغلك بيتحفظ تلقائي)</span>',[[(cur==='max'?'✓ ':'')+'🛡🛡 أقصى ثبات — لو فيه تقطيع (الافتراضي)',()=>set('max')],[(cur==='stable'?'✓ ':'')+'🛡 ثابت',()=>set('stable')],[(cur==='fast'?'✓ ':'')+'⚡ سريع — أقل تأخير',()=>set('fast')],['🔍 فحص الصوت',()=>setTimeout(()=>{try{AC()}catch(e){}const st=ctx&&ctx.playbackStats?ctx.playbackStats:null,pk=pkv.m?pkv.m.v:-99,f=x=>x==null?'—':(typeof x==='number'?x.toFixed(3):x);chooser('🔍 فحص الصوت<br><span style="font-weight:400;font-size:12px;direction:ltr;display:inline-block;text-align:left;line-height:1.7">الوضع: '+cur+'<br>sampleRate: '+(ctx&&ctx.sampleRate)+'<br>baseLatency: '+f(ctx&&ctx.baseLatency)+' s<br>outputLatency: '+f(ctx&&ctx.outputLatency)+' s<br>state: '+(ctx&&ctx.state)+'<br>limiter worklet: '+(mx&&mx.wl?'on':'off')+'<br>underruns: '+(st&&st.underrunEvents!=null?st.underrunEvents:'n/a')+'<br>master peak: '+(pk<=-90?'—':pk.toFixed(1)+' dB')+'</span>',[['تمام',()=>{}]])},0)]])};const r=document.createElement('div');r.className='row2';r.appendChild(b);const a=mixw.querySelector('.mixwrap');a&&a.after(r)}const mkb=()=>{const b=document.createElement('button');b.className='btn';b.textContent='✨ Presets للصوت — راب / بوب / شرقي';b.onclick=openPresets;const r=document.createElement('div');r.className='row2';r.appendChild(b);return r};if(recw){const f=recw.querySelector('.row');f&&f.before(mkb())}})();
+(()=>{const mixw=$('w-mix'),recw=$('w-rec');if(mixw){const b=document.createElement('button');b.className='btn';b.id='stbBtn';b.textContent='🛡 ثبات الصوت (لو فيه تقطيع)';b.onclick=()=>{const m=lsg('perf'),cur=m==='fast'?'fast':m==='stable'?'stable':'max',set=v=>{lss('perf',v);toast('اتحفظ — اقفل التطبيق وافتحه تاني')};chooser('🛡 وضع الصوت<br><span style="font-weight:400;font-size:11px;color:#9aa5ad">التغيير بيتطبّق بعد ما تقفل التطبيق وتفتحه تاني (شغلك بيتحفظ تلقائي)</span>',[[(cur==='max'?'✓ ':'')+'🛡🛡 أقصى ثبات — لو فيه تقطيع (الافتراضي)',()=>set('max')],[(cur==='stable'?'✓ ':'')+'🛡 ثابت',()=>set('stable')],[(cur==='fast'?'✓ ':'')+'⚡ سريع — أقل تأخير',()=>set('fast')],['🔍 فحص الصوت',()=>setTimeout(()=>{try{AC()}catch(e){}const st=ctx&&ctx.playbackStats?ctx.playbackStats:null,pk=pkv.m?pkv.m.v:-99,f=x=>x==null?'—':(typeof x==='number'?x.toFixed(3):x);chooser('🔍 فحص الصوت<br><span style="font-weight:400;font-size:12px;direction:ltr;display:inline-block;text-align:left;line-height:1.7">الوضع: '+cur+'<br>sampleRate: '+(ctx&&ctx.sampleRate)+'<br>baseLatency: '+f(ctx&&ctx.baseLatency)+' s<br>outputLatency: '+f(ctx&&ctx.outputLatency)+' s<br>state: '+(ctx&&ctx.state)+'<br>limiter worklet: '+(mx&&mx.wl?'on':'off')+'<br>underruns: '+(st&&st.underrunEvents!=null?st.underrunEvents:'n/a')+'<br>master peak: '+(pk<=-90?'—':pk.toFixed(1)+' dB')+'</span>',[['تمام',()=>{}]])},0)],['📊 قياس الأداء (قراءة فقط)',()=>setTimeout(()=>{window.__asPerfRun&&window.__asPerfRun()},0)],['🎚 معايرة مزامنة التسجيل',()=>setTimeout(()=>{window.__asCalOpen&&window.__asCalOpen()},0)]])};const r=document.createElement('div');r.className='row2';r.appendChild(b);const a=mixw.querySelector('.mixwrap');a&&a.after(r)}const mkb=()=>{const b=document.createElement('button');b.className='btn';b.textContent='✨ Presets للصوت — راب / بوب / شرقي';b.onclick=openPresets;const r=document.createElement('div');r.className='row2';r.appendChild(b);return r};if(recw){const f=recw.querySelector('.row');f&&f.before(mkb())}})();
 
 /* ===== FL-style mixer skin ===== */
 (()=>{const st=document.createElement('style');st.id='flMix';st.textContent=`
@@ -1503,8 +1531,8 @@ function humOpen(done){AC();if(!melody)melody={notes:[],bars:4,inst:'piano'};
  q('[data-rec]').onclick=async()=>{if(P.busy==='rec'){stopRec();return}if(P.busy)return;
   try{const st=await getMic();P.st=st;const src=ctx.createMediaStreamSource(st);P.an=ctx.createAnalyser();P.an.fftSize=2048;src.connect(P.an);P.ch=[];const r=P.r=ctx._wk?new TapRec(src,st):new MediaRecorder(st);r.ondataavailable=e=>P.ch.push(e.data);
    r.onstop=async()=>{P.busy='an';clearInterval(P.tick);st.getTracks().forEach(t=>t.stop());P.an=null;q('[data-rec]').textContent='● سجّل تاني';q('[data-rec]').style.background='#e5384f';
-    try{const buf=await ctx.decodeAudioData(await new Blob(P.ch,{type:r.mimeType}).arrayBuffer());P.pcm=buf.getChannelData(0).slice();if(buf.sampleRate!==SR){/* analysis uses sample-rate aware params */}
-     P.srRec=buf.sampleRate;await analyzeNow()}catch(e){msg('تعذّر قراءة التسجيل')}P.busy=0};
+    try{let sr0;if(r.pcm){P.pcm=r.pcm;r.pcm=null;sr0=SR}else{const buf=await ctx.decodeAudioData(await new Blob(P.ch,{type:r.mimeType}).arrayBuffer());P.pcm=buf.getChannelData(0).slice();sr0=buf.sampleRate}
+     P.srRec=sr0;await analyzeNow()}catch(e){msg('تعذّر قراءة التسجيل')}P.busy=0};
    P.busy='rec';const spb=60/P.bpm;q('[data-rec]').textContent='■ إيقاف';q('[data-rec]').style.background='#444';
    let t0=ctx.currentTime+.15;if(O.cnt){const bars=1;msg('⏱ عدّ تنازلي...');for(let i=0;i<4*bars;i++)click(t0+i*spb,i%4===0);await new Promise(rs=>setTimeout(rs,(.15+4*bars*spb)*1000));if(P.busy!=='rec'){return}t0=ctx.currentTime+.02}
    r.start();P.t0=ctx.currentTime;msg('🎤 دندن دلوقتي... (اضغط إيقاف لما تخلص)');liveLoop();
@@ -1745,7 +1773,9 @@ try{const sv=+lsg('bpm');if(sv>=40&&sv<=240)setBpm(sv)}catch(e){}
 /* ===== AS Pro Sound Engine: offline-rendered instruments (modal / Karplus-Strong / wavetable ensemble) ===== */
 (()=>{
 const TAU=Math.PI*2,cache=new Map();let cB=0;
-const cget=(key,mk)=>{let v=cache.get(key);if(v){cache.delete(key);cache.set(key,v);return v}v=mk();cache.set(key,v);cB+=v.b;if(cB>140e6)for(const[k,x]of cache){if(cB<100e6)break;cB-=x.b;cache.delete(k)}return v};
+const dmem=+navigator.deviceMemory||4,CAP=Math.max(48e6,Math.min(140e6,dmem*17.5e6)),LOW=CAP*.72;
+const cget=(key,mk)=>{let v=cache.get(key);if(v){cache.delete(key);cache.set(key,v);return v}v=mk();cache.set(key,v);cB+=v.b;if(cB>CAP)for(const[k,x]of cache){if(cB<LOW)break;cB-=x.b;cache.delete(k)}return v};
+window.__proCache={cap:CAP,bytes:()=>cB,trim:f=>{const t=CAP*f;for(const[k,x]of cache){if(cB<=t)break;cB-=x.b;cache.delete(k)}}};
 const rng=s=>{s=(s|0)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}};
 const G=(x,c,w)=>Math.exp(-((x-c)/w)*((x-c)/w));
 function mode(o,sr,f,a,tau,tau2,m2){if(f>=sr*.46||a<1e-4)return;const N=o.length,w=TAU*f/sr,c2=2*Math.cos(w);let y1=-Math.sin(w),y0=0,e=1,d=Math.exp(-1/(tau*sr)),e2=1,d2=tau2?Math.exp(-1/(tau2*sr)):0,k1=tau2?1-m2:1,k2=tau2?m2:0;
@@ -2018,5 +2048,204 @@ B6.forEach((b,i)=>{const h=hpos(i),sel=i===E.sel,rad=sel?14:11;g.beginPath();g.a
 const tx=`${SHORT[sb.t]}  ${fF(sb.f)}Hz${isG(sb.t)?'  '+fG(sb.g)+' dB':''}  Q ${sb.q.toFixed(2)}${isC(sb.t)?'  '+(sb.s>=4?48:sb.s>=2?24:12)+'dB/oct':''}`;g.font='bold 11px Tahoma,Arial';const tw=g.measureText(tx).width+14;g.fillStyle='rgba(10,14,18,.82)';g.fillRect(PL+4,PT+3,tw,18);g.fillStyle=EQCOL[E.sel];g.textAlign='left';g.fillText(tx,PL+11,PT+16)}
 })();
 
+</script>
+<script id="asPerf">
+/* ===== AS Perf: on-device measurement tool (read-only; Phase 2 stage 1) ===== */
+(function(){
+const SRp=()=>(window.ctx&&ctx.sampleRate)||(window.SR)||48000;
+const mkSig=(sr,sec)=>{const n=Math.ceil(sr*sec),a=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=220*Math.pow(2,.3*Math.sin(2*Math.PI*5*t)/12);ph+=2*Math.PI*f/sr;let v=0;for(let h=1;h<=12;h++)v+=Math.sin(h*ph)/h;const env=(t%1)<.85?1:0;a[i]=.25*v*env}return a};
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
+async function one(label,build,sec){
+  const sr=SRp(),sig=mkSig(sr,sec);
+  try{
+    const oc=new OfflineAudioContext(2,Math.ceil(sr*sec),sr);
+    const ok=await loadWK(oc);
+    const b=oc.createBuffer(1,sig.length,sr);b.copyToChannel(sig,0);
+    const s=oc.createBufferSource();s.buffer=b;
+    const k=build(oc,s);
+    s.start(0);
+    await new Promise(r=>setTimeout(r,30));
+    const t0=performance.now();
+    await withTO(oc.startRendering(),60000);
+    const ms=performance.now()-t0;
+    try{k&&k()}catch(e){}
+    return{label,ms:Math.round(ms),xrt:+(sec*1000/ms).toFixed(1),wk:!!ok}
+  }catch(e){return{label,err:String(e&&e.message||e)}}
+}
+const fxTest=(t,p)=>(oc,s)=>{const f=makeFx(oc,{t,p:Object.assign({},p||{})});s.connect(f.i);f.o.connect(oc.destination);try{f.upd()}catch(e){}return()=>f.kill&&f.kill()};
+async function frameTest(ms){
+  return new Promise(res=>{const g=[];let last=performance.now(),end=last+ms;const tick=t=>{g.push(t-last);last=t;if(t<end)requestAnimationFrame(tick);else{g.shift();const s=g.slice().sort((a,b)=>a-b);res({n:g.length,avg:g.reduce((a,b)=>a+b,0)/Math.max(1,g.length),p95:s[Math.floor(s.length*.95)]||0,max:s[s.length-1]||0})}};requestAnimationFrame(tick)});
+}
+async function collect(){
+  try{AC();await withTO(loadWK(ctx),4000)}catch(e){}
+  const R={t:new Date().toISOString(),env:{},lat:{},mem:{},bench:[],ui:null};
+  R.env={cores:navigator.hardwareConcurrency||null,ram:navigator.deviceMemory||null,ua:(navigator.userAgent||'').replace(/^Mozilla\/5.0 /,'').slice(0,90),dpr:window.devicePixelRatio,scr:screen.width+'x'+screen.height,worklet:!!(window.AudioWorkletNode),worker:!!window.Worker,secure:window.isSecureContext};
+  const st=ctx&&ctx.playbackStats?ctx.playbackStats:null;
+  R.lat={sr:ctx&&ctx.sampleRate,base:ctx&&ctx.baseLatency,out:ctx&&ctx.outputLatency,state:ctx&&ctx.state,mode:(typeof lsg==='function'?lsg('perf'):null)||'max',under:st&&st.underrunEvents!=null?st.underrunEvents:null,wk:!!(ctx&&ctx._wk),calib:(typeof lsg==='function'?lsg('recCal'):null)};
+  const pm=performance.memory;R.mem=pm?{used:Math.round(pm.usedJSHeapSize/1048576),limit:Math.round(pm.jsHeapSizeLimit/1048576)}:{};
+  R.ui=await frameTest(2500);
+  const sec=6;
+  R.bench.push(await one('base (no FX)',(oc,s)=>{s.connect(oc.destination)},sec));
+  R.bench.push(await one('EQ 6-band',fxTest('eq'),sec));
+  R.bench.push(await one('Compressor',fxTest('comp'),sec));
+  R.bench.push(await one('Auto-Tune Real-time',fxTest('atune',{eng:1}),sec));
+  R.bench.push(await one('Reverb',fxTest('reverb'),sec));
+  R.bench.push(await one('Current project mix',(oc,s)=>{const M=buildMixer(oc,oc.destination,false);const g=oc.createGain();s.connect(g);g.connect(M.ins.v)},sec));
+  const pm2=performance.memory;if(pm2)R.mem.after=Math.round(pm2.usedJSHeapSize/1048576);
+  if(window.__asLast)R.last=window.__asLast;
+  return R;
+}
+function fmt(R){
+  const f=x=>x==null?'—':(typeof x==='number'?(Math.round(x*1000)/1000):x);
+  let t='AS.studio perf '+R.t+'\n';
+  t+='device: cores '+f(R.env.cores)+' | ram '+f(R.env.ram)+'GB | '+R.env.scr+' @'+f(R.env.dpr)+'\n'+R.env.ua+'\n';
+  t+='audio: sr '+f(R.lat.sr)+' | base '+f(R.lat.base)+' | out '+f(R.lat.out)+' | '+R.lat.state+' | mode '+R.lat.mode+' | worklets '+(R.lat.wk?'on':'off')+' | underruns '+f(R.lat.under)+(R.lat.calib!=null?' | calib '+R.lat.calib+'ms':'')+'\n';
+  t+='sound cache: '+(window.__proCache?Math.round(__proCache.bytes()/1048576)+'/'+Math.round(__proCache.cap/1048576)+' MB':'—')+'\n';t+='heap MB: '+f(R.mem.used)+(R.mem.after!=null?' -> '+R.mem.after:'')+' / limit '+f(R.mem.limit)+'\n';
+  if(R.ui)t+='UI idle: '+(1000/Math.max(1,R.ui.avg)).toFixed(0)+' fps | p95 '+R.ui.p95.toFixed(0)+'ms | max '+R.ui.max.toFixed(0)+'ms\n';
+  t+='render speed (x realtime, higher=more headroom; <2 = risk):\n';
+  R.bench.forEach(b=>{t+='  '+b.label+': '+(b.err?'ERR '+b.err:b.xrt+'x ('+b.ms+'ms)')+'\n'});
+  if(R.last)t+='last: '+JSON.stringify(R.last)+'\n';
+  return t;
+}
+function copy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('تم النسخ ✅'),()=>fb())}else fb()}catch(e){fb()}function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('تم النسخ ✅')}catch(e){toast('تعذّر النسخ')}a.remove()}}
+window.__asPerfCollect=collect;window.__asPerfFmt=fmt;
+window.__asPerfRun=async function(){
+  toast('جاري قياس الأداء...');
+  let R;try{R=await collect()}catch(e){return toast('تعذّر القياس')}
+  window.__asPerf=R;const t=fmt(R);try{localStorage.setItem('perfLast',t)}catch(e){}
+  const esc=t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  chooser('📊 قياس الأداء<br><span style="font-weight:400;font-size:10.5px;direction:ltr;display:inline-block;text-align:left;line-height:1.5;white-space:pre-wrap;word-break:break-word">'+esc+'</span>',[['📋 نسخ النتائج',()=>copy(t)],['تمام',()=>{}]]);
+};
+})();
+</script>
+<script id="asCal">
+/* ===== AS Cal: recording sync calibration (Phase 2 stage 4) =====
+   Measures the real speaker->mic delay of this device with 6 clicks and stores it as localStorage 'recCal' (ms).
+   TapRec.start() uses it instead of the browser's outputLatency+input latency estimate (which is often wrong on Android). */
+(function(){
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function detect(x,sr,T0,times){
+  const nS=Math.floor(Math.max(0,(times[0]-T0-.45))*sr),nE=Math.floor(Math.max(0,(times[0]-T0-.05))*sr);let e=0,c=0;for(let i=nS;i<nE&&i<x.length;i++){e+=x[i]*x[i];c++}
+  const noise=c?Math.sqrt(e/c):0,ds=[];
+  for(let j=0;j<times.length;j++){
+    const a=Math.floor((times[j]-T0-.03)*sr),b=Math.min(x.length,Math.floor((times[j]-T0+.7)*sr));if(a<0||b<=a)continue;
+    let pk=0;for(let i=a;i<b;i++){const v=Math.abs(x[i]);if(v>pk)pk=v}
+    if(pk<.004||pk<noise*6)continue;
+    const th=pk*.3;let on=-1;for(let i=a;i<b;i++){if(Math.abs(x[i])>=th){on=i;break}}
+    if(on<0)continue;ds.push(on/sr-(times[j]-T0))
+  }
+  if(ds.length<4)return{ok:false,n:ds.length,why:'weak'};
+  const s=ds.slice().sort((p,q)=>p-q),med=s[Math.floor(s.length/2)],lo=s[Math.floor(s.length*.25)],hi=s[Math.floor(s.length*.75)];
+  const spread=(hi-lo)*1000;
+  return{ok:spread<=8&&med>=0&&med<1.5,ms:med*1000,spread,n:ds.length,all:ds.map(v=>+(v*1000).toFixed(1)),why:spread>8?'unstable':(med<0||med>=1.5?'range':'')};
+}
+function clickBuf(sr){const n=Math.round(.006*sr),b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0);for(let k=0;k<n;k++){const t=k/sr;d[k]=.9*Math.exp(-t*600)*(Math.sin(2*Math.PI*1800*t)+Math.sin(2*Math.PI*2700*t)+Math.sin(2*Math.PI*3600*t))/2.2}return b}
+async function run(o){
+  o=o||{};
+  if(typeof rec!=='undefined'&&rec)return toast('أوقف التسجيل الأول');
+  try{AC();await Promise.race([loadWK(ctx),sleep(4000)])}catch(e){}
+  if(!ctx._wk)return toast('المعايرة محتاجة Worklet مش متاح هنا');
+  toast('جاري المعايرة...');
+  let st;try{st=await(o.getMic||getMic)()}catch(e){return toast('الميكروفون مش متاح')}
+  let r,pcm=null,out=null;
+  try{
+    const src=ctx.createMediaStreamSource(st);r=new TapRec(src,st);r.ondataavailable=e=>{pcm=e.pcm};const done=new Promise(res=>r.onstop=res);
+    r.start();r.comp=0;
+    const sr=ctx.sampleRate,buf=clickBuf(sr),times=[],N=6,t0=r.T0;
+    for(let i=0;i<N;i++){const t=t0+.7+i*.9;times.push(t);const s=ctx.createBufferSource();s.buffer=buf;s.connect(o.sink||ctx.destination);s.start(t)}
+    await sleep((.7+N*.9+.9)*1000);
+    r.stop();await Promise.race([done,sleep(3000)]);
+    out=pcm?detect(pcm,sr,r.T0,times):{ok:false,why:'nodata',n:0}
+  }catch(e){out={ok:false,why:'err:'+(e&&e.message)}}
+  try{st.getTracks().forEach(t=>t.stop())}catch(e){}
+  window.__asCalLast=out;
+  if(out.ok){if(!o.noSave)lss('recCal',String(Math.round(out.ms)));toast('تمت المعايرة ✅ تأخير الجهاز: '+Math.round(out.ms)+' ms',4500)}
+  else toast(out.why==='unstable'?'القياس مش ثابت — جرّب في مكان أهدى وبدون سماعات':'ما سمعت النقرات — ارفع صوت الهاتف وفك السماعات/البلوتوث وجرّب تاني',5200);
+  return out;
+}
+window.__asCal={detect,run};
+window.__asCalOpen=function(){
+  const cur=lsg('recCal'),auto=((window.ctx&&(ctx.outputLatency||ctx.baseLatency))||0)*1000;
+  chooser('🎚 معايرة مزامنة التسجيل<br><span style="font-weight:400;font-size:11px;color:#9aa5ad;line-height:1.7;display:inline-block">فك السماعات والبلوتوث، ارفع صوت الهاتف، وكن في مكان هادئ. هتطلع 6 نقرات من السبيكر ويقيس الميكروفون التأخير الحقيقي لجهازك (بتتحفظ لنفس طريقة التشغيل: لو غيّرت للبلوتوث أو سماعة، أعد المعايرة أو ارجع للتلقائي).<br>الحالي: '+(cur!=null&&cur!==''?cur+' ms':'تلقائي (~'+Math.round(auto)+' ms)')+'</span>',[['▶ ابدأ المعايرة',()=>setTimeout(()=>run(),0)],['↩ رجوع للتلقائي',()=>{try{localStorage.removeItem('recCal')}catch(e){}toast('رجع للتلقائي ✅')}],['إلغاء',()=>{}]]);
+};
+})();
+</script>
+<script id="asMp3">
+/* ===== AS MP3: encode in a Worker + offline-capable lamejs (Phase 2 stage 5) =====
+   - lamejs source is cached (Cache Storage, then localStorage) after the first successful online load/prefetch.
+   - A tiny optional <script type="text/plain" id="lameEmbedded"> holding lame.min.js text is used first if present.
+   - Encoding runs in a Worker in chunks (bounded memory, UI stays responsive). Any failure falls back to the original main-thread mp3B. */
+(function(){
+const LURL='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js',CK='as-lame-v1',okSrc=t=>typeof t==='string'&&t.length>2000&&t.indexOf('Mp3Encoder')>=0;
+let mem=null;
+async function getLameSrc(){
+  if(mem)return mem;
+  const emb=document.getElementById('lameEmbedded');if(emb&&okSrc(emb.textContent))return mem=emb.textContent;
+  try{if(window.caches){const c=await caches.open(CK),m=await c.match(LURL);if(m){const t=await m.text();if(okSrc(t))return mem=t}}}catch(e){}
+  try{const t=localStorage.getItem('lameSrc');if(okSrc(t))return mem=t}catch(e){}
+  const r=await fetch(LURL);if(!r.ok)throw new Error('lame http '+r.status);
+  const t=await r.text();if(!okSrc(t))throw new Error('lame bad');
+  mem=t;
+  try{if(window.caches){const c=await caches.open(CK);await c.put(LURL,new Response(t,{headers:{'content-type':'text/javascript'}}))}}catch(e){}
+  try{localStorage.setItem('lameSrc',t)}catch(e){}
+  return t;
+}
+const WSRC=`
+let E=null,out=[];
+function i16(a){const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){let v=a[i];v=v>1?1:v<-1?-1:v;o[i]=Math.round(v*32767)}return o}
+onmessage=function(m){const d=m.data;
+ try{
+  if(d.t==='init'){const LJ=self.lamejs||(typeof lamejs!=='undefined'?lamejs:null);E=new LJ.Mp3Encoder(2,d.sr,d.k);out=[];postMessage({t:'ready'})}
+  else if(d.t==='d'){const l=i16(d.l),r=i16(d.r);for(let i=0;i<l.length;i+=1152){const x=E.encodeBuffer(l.subarray(i,i+1152),r.subarray(i,i+1152));if(x.length)out.push(x.slice())}postMessage({t:'ack'})}
+  else if(d.t==='end'){const f=E.flush();if(f.length)out.push(f.slice());postMessage({t:'done',parts:out},out.map(p=>p.buffer))}
+ }catch(e){postMessage({t:'err',m:String(e&&e.message||e)})}
+};`;
+async function mp3W(L,R,sr,k){
+  if(!window.Worker)throw new Error('no worker');
+  const src=await getLameSrc(),url=URL.createObjectURL(new Blob([src+'\n;'+WSRC],{type:'text/javascript'}));
+  let w;try{w=new Worker(url)}catch(e){URL.revokeObjectURL(url);throw e}
+  return new Promise((res,rej)=>{
+    let idx=0,infl=0,fin=false,ended=false;const total=L.length,CH=1152*64;
+    const clean=()=>{clearTimeout(tm);try{w.terminate()}catch(e){}URL.revokeObjectURL(url)};
+    const fail=m=>{if(fin)return;fin=true;clean();rej(new Error(m))};
+    const tm=setTimeout(()=>fail('timeout'),15*60*1000);
+    const pump=()=>{while(idx<total&&infl<3){const e=Math.min(total,idx+CH),l=L.slice(idx,e),r=R.slice(idx,e);idx=e;infl++;w.postMessage({t:'d',l,r},[l.buffer,r.buffer])}if(idx>=total&&infl===0&&!ended){ended=true;w.postMessage({t:'end'})}};
+    w.onmessage=ev=>{const d=ev.data;if(d.t==='ready')pump();else if(d.t==='ack'){infl--;pump()}else if(d.t==='done'){if(fin)return;fin=true;clean();res(new Blob(d.parts,{type:'audio/mpeg'}))}else if(d.t==='err')fail(d.m)};
+    w.onerror=e=>fail((e&&e.message)||'worker error');
+    w.postMessage({t:'init',sr,k});
+  });
+}
+const origMp3B=window.mp3B,origLoad=window.loadLame;
+window.loadLame=async function(){
+  if(window.lamejs)return;
+  try{const src=await getLameSrc();const s=document.createElement('script');s.textContent=src;document.head.appendChild(s);if(window.lamejs)return}catch(e){}
+  return origLoad();
+};
+window.mp3B=async function(L,R,sr,k){
+  try{return await mp3W(L,R,sr,k)}catch(e){try{console.warn('MP3 worker path failed, using main thread:',e&&e.message)}catch(x){}return origMp3B(L,R,sr,k)}
+};
+window.__asMp3={getLameSrc,mp3W,orig:origMp3B};
+/* warm the offline cache once per launch when online (silent) */
+setTimeout(()=>{try{if(navigator.onLine!==false)getLameSrc().catch(()=>{})}catch(e){}},6000);
+})();
+</script>
+<script id="asExp">
+/* ===== AS Export memory (Phase 2 stage 6): chunked WAV builder, output identical to wavB ===== */
+async function wavBA(L,R,sr,bits){
+  const by=bits/8,n=L.length,ba=by*2,dl=n*ba,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)h.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');h.setUint32(4,36+dl,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,bits===32?3:1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*ba,true);h.setUint16(32,ba,true);h.setUint16(34,bits,true);w(36,'data');h.setUint32(40,dl,true);
+  let blob=new Blob([h.buffer],{type:'audio/wav'});
+  const CH=262144;let sd=0x9E3779B9|0;const rn=()=>{sd^=sd<<13;sd^=sd>>>17;sd^=sd<<5;return(sd>>>0)/4294967296};
+  let cnt=0;
+  for(let a=0;a<n;a+=CH){
+    const e=Math.min(n,a+CH),m=e-a,b=new DataView(new ArrayBuffer(m*ba));let o=0;
+    if(bits===16){for(let i=a;i<e;i++){let p=L[i],c=R[i];p=p>1?1:p<-1?-1:p;c=c>1?1:c<-1?-1:c;let x=Math.round(p*32767+rn()-rn()),y=Math.round(c*32767+rn()-rn());x=x>32767?32767:x<-32768?-32768:x;y=y>32767?32767:y<-32768?-32768:y;b.setInt16(o,x,true);b.setInt16(o+2,y,true);o+=4}}
+    else if(bits===24){for(let i=a;i<e;i++){for(let k=0;k<2;k++){const s=k?R[i]:L[i],v=s>1?1:s<-1?-1:s,x=Math.round(v*8388607);b.setUint8(o,x&255);b.setUint8(o+1,(x>>8)&255);b.setUint8(o+2,(x>>16)&255);o+=3}}}
+    else{for(let i=a;i<e;i++){let p=L[i],c=R[i];p=p!==p?0:p>1?1:p<-1?-1:p;c=c!==c?0:c>1?1:c<-1?-1:c;b.setFloat32(o,p,true);b.setFloat32(o+4,c,true);o+=8}}
+    blob=new Blob([blob,b.buffer],{type:'audio/wav'}); /* blob-by-reference: no full-size copy kept in JS memory */
+    if(++cnt%8===0)await new Promise(r=>setTimeout(r,0));
+  }
+  return blob;
+}
 </script>
 </body></html>
