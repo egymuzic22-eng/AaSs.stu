@@ -1,3 +1,43 @@
+# AS.studio — PROJECT_STATE (update entry: Auto-Tune window redesign — UI only)
+
+Rollback: the previous index.html (the one attached at the start of this session) is the pre-redesign file; use it as index.html to revert.
+Note: the two reference screenshots mentioned in the request were NOT attached (only index.html + the two .md files), so the layout was designed from the code and the request text.
+
+## What changed (index.html only; Auto-Tune popup in the Mixer filter panel; 5 small spots)
+1. New function block `/* ===== Auto-Tune panel UI */` right before `function paramsHtml`: `auFmt`, `auPts`, `auM`, `auFrom`, `auHtml(s)` (markup) and `auWire(P,s,ch)` (event wiring).
+2. `paramsHtml`: one added branch `if(s.t==='atune')return auHtml(s);` (other filters untouched; the old generic atune markup is now unreachable dead code, left in place).
+3. `renderPanel`: popup gets extra class `fxat` for atune; after the knob loop `if(s.t==='atune')auWire(P,s,ch);` (before `drawViz()`).
+4. New `<style id="auUI">` before `</head>`; every rule is scoped to `.fxat` / `.au-*`.
+5. Nothing else. Verified by reverse-applying these edits: result is byte-identical to the previous file.
+
+## New layout (top to bottom, scrolls inside the popup; popup height min(90vh,740px))
+- Result card: status line (`#atst`, same `setAt` text) + pitch graph (`#atviz`, canvas attribute size 320x120, was 260x90; `drawViz` unchanged and reads cv.width) + legend (grey = original voice, pink = after correction).
+- Style card: ONE knob + progress bar + 3 tap labels (طبيعي / قوي / روبوت).
+- Key / scale / engine card: 12 key chips (C..B), scale select (same 11 SCN names), engine 2-button segment (Precise / Real-time). Chips and segment drive hidden `<select data-a="sel">` and dispatch `change`, so the ORIGINAL `mpanel.onchange` handler does the work.
+- Correction card: Strength, Smooth, Humanize, Flex-Tune sliders. Sound card: Formant, Transpose, Dry/Wet sliders.
+- Sliders write the same keys (`s.p.str/spd/hum/flex/fp/tr/mix`) and call the same `liveFx(...).upd()` (SMOOTH=1) + `schedTune()` as the old knobs. Slider step: 1 (Transpose 0.1). Double-tap a setting name = back to default (same as old knob double-tap).
+
+## How the 3 modes became one knob (checked in code first)
+- The old buttons were only presets: `pre:[['طبيعي',70,60],['قوي',100,25],['روبوت 🤖',100,0]]` = (Strength, Smooth). They never selected a different engine/algorithm, so merging loses nothing.
+- Knob position 0 / 0.5 / 1 = exactly (70,60) / (100,25) / (100,0); in between it interpolates linearly along those points and rounds to integers; small detent (+-0.035) so the 3 exact presets are easy to hit. The 3 labels under the bar are tap shortcuts to the same three points.
+- The knob state is NOT stored. It is derived from Strength + Smooth every time the window opens. If the two sliders are off that line (e.g. default 80/40, or old projects) the label says "مخصص" (custom) and the knob shows the nearest position; nothing is changed until the user touches it.
+- Strength and Smooth sliders stay available for fine control, so no combination that was possible before is lost.
+
+## Tests (headless Chromium, 360x802 @2x touch emulation — NOT the phone)
+- 40/40 checks passed (script t3): all controls present; 3 labels give exact (70,60)/(100,25)/(100,0) and change no other key; touch drag of the knob is monotonic (Strength up, Smooth down), hits the exact STRONG point and exact ends, returns to exactly natural; sliders update state and keep the knob/label in sync; real touch drag on a slider; key chips, scale select, Precise/Real-time (`atSlot()` becomes null in Real-time as before); double-tap reset; re-render shows saved state; old-project values (63.4 / 12.3, missing keys) kept exactly and defaults filled as before; no horizontal overflow; 0 page errors.
+- Audio equivalence: synthetic 3 s voice, `tuneNow()` output FNV hash after choosing each preset: old buttons vs new labels IDENTICAL for natural, strong and robot (same length 132300, same hash). Graph painted after tuning (11232 non-empty px) and status shows "✅ تم تصحيح النغمة".
+- JS syntax check of all script blocks: 0 errors.
+- Performance: no new rAF loops, timers, transitions or animations; no new canvas drawing code; one listener per control; the panel is rebuilt only by the existing `renderPanel` calls.
+
+## Behavior notes
+- Old preset buttons did not call `liveFx().upd()` for numeric presets (only `schedTune`); the new labels do (same as dragging a knob), so with the Real-time engine the change reaches the live node immediately. Strength/Smooth values written are identical.
+- When Real-time is selected the graph is not refreshed (existing behavior: `atSlot()` ignores Real-time).
+
+## NOT tested (needs the real phone)
+Touch feel and size on OPPO A5 Pro 4G, knob drag sensitivity (full sweep ~120 px), readability in sunlight, scrolling inside the popup with a real finger, Real-time engine audio while moving the knob, real human voice.
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: PHASE 2 — quality/performance pass for OPPO A5 Pro 4G)
 
 Backup: `index.backup_before_phase2.html` = file before this phase (byte-identical). To roll back, use it as index.html.

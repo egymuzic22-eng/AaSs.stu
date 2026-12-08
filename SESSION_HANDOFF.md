@@ -1,5 +1,18 @@
 # AS.studio — SESSION_HANDOFF (update entry)
 
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: Auto-Tune window redesign (UI only)
+- Edited index.html in 5 spots only: new block `Auto-Tune panel UI` (auHtml/auWire) before `paramsHtml`, one branch in `paramsHtml`, class `fxat` + `auWire` call in `renderPanel`, new `<style id="auUI">`. DSP, Worker, PSOLA, Real-time worklet, project format: untouched (verified: removing the 5 edits gives the previous file byte-for-byte).
+- The three buttons (طبيعي/قوي/روبوت) were only presets of Strength+Smooth, so they are now one knob + 3 tap labels; knob endpoints/middle = exactly (70,60)/(100,25)/(100,0). Knob state is derived, not saved. Off-curve values show "مخصص".
+- The 2 reference screenshots from the request were not attached; design was made from the code. Send them if something should look different.
+- Please test on the phone: (1) drag the knob slowly and listen to natural -> strong -> robot, (2) popup scrolling and touch size of chips/sliders, (3) switching Precise/Real-time, (4) open an old project with Auto-Tune and check values + sound are unchanged, (5) report anything cut off or hard to touch.
+- Open (unchanged): Automation still has no button; stutter after the shield button needs the perf numbers.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
 Link: https://claude.ai/artifact/KyhGUyWwAdRk1eEzedAW9H
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
 

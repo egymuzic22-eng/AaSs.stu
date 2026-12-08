@@ -174,7 +174,50 @@ body.por #tb{background:linear-gradient(#191e24,#12161a);border-top:1px solid rg
 @keyframes wlFade{from{opacity:0}to{opacity:1}}
 @keyframes wlPop{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes wlBar{0%,100%{height:8px}50%{height:32px}}
-</style></head><body>
+</style><style id="auUI">
+.fxpin.fxat{width:min(94vw,400px);height:min(90vh,740px);background:#12171d;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fxat .fxph{background:#12171d;font-size:15px;font-weight:700}
+.fxat .fxpx{min-width:38px;padding:8px 0;text-align:center;font-size:15px;border-radius:10px}
+.au-p{direction:ltr;display:flex;flex-direction:column;gap:10px;padding-bottom:6px;font-family:Tahoma,Arial,sans-serif;-webkit-user-select:none;user-select:none;color:#dfe6ea}
+.au-sec{background:#1a2128;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+.au-sh{direction:rtl;text-align:right;font-size:12px;font-weight:700;color:#8fa0ad;margin:0 0 8px;unicode-bidi:plaintext}
+.au-sl{direction:rtl;text-align:right;font-size:11px;color:#8fa0ad;margin:10px 0 5px;unicode-bidi:plaintext}
+.au-p .atst{direction:rtl;text-align:right;unicode-bidi:plaintext;font-size:12px;line-height:1.5;color:#9fe08f;background:rgba(126,224,95,.08);border:1px solid rgba(126,224,95,.18);border-radius:10px;padding:7px 10px;margin:0 0 8px;min-height:18px}
+.au-p .atst:empty::before{content:"لا توجد نتيجة بعد";color:#7d8b96}
+.au-cv{display:block;width:100%;height:auto;aspect-ratio:8/3;background:#11161b;border-radius:10px}
+.au-lg{display:flex;gap:14px;justify-content:center;margin:8px 0 2px;font-size:11px;color:#b3bec7;direction:rtl}
+.au-lg span{display:flex;align-items:center;gap:5px}.au-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.au-nt{direction:rtl;text-align:center;font-size:10px;color:#74818c;margin-top:6px;unicode-bidi:plaintext}
+.au-mw{display:flex;align-items:center;gap:16px}
+.au-k{width:84px;height:84px;flex:none;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 40% 30%,#46515b,#1a2027 72%);border:2px solid #0a0d10;box-shadow:0 0 0 2px #2b343d,0 6px 12px rgba(0,0,0,.5);position:relative;--r:-135deg;touch-action:none;cursor:ns-resize}
+.au-k::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#ff9f1c;transform-origin:50% 34px;transform:rotate(var(--r))}
+.au-mr{flex:1;min-width:0;direction:rtl;text-align:right}
+.au-ml{font-size:20px;font-weight:700;color:#ffb347;unicode-bidi:plaintext}
+.au-mv{direction:ltr;text-align:right;font-size:11px;color:#9aa8b3;margin-top:5px}
+.au-bar{position:relative;height:4px;background:#2b333c;border-radius:2px;margin:14px 6px 2px}
+.au-bar i{display:block;height:100%;width:0;background:#ff9f1c;border-radius:2px}
+.au-bar u{position:absolute;top:-3px;width:2px;height:10px;margin-left:-1px;background:#4a5661;border-radius:1px}
+.au-tb{display:grid;grid-template-columns:1fr auto 1fr}
+.au-tb button{background:none;border:0;color:#9aa8b3;font:13px Tahoma,Arial,sans-serif;padding:10px 4px;min-height:42px;cursor:pointer}
+.au-tb button:first-child{justify-self:start}.au-tb button:last-child{justify-self:end}
+.au-tb button.on{color:#ff9f1c;font-weight:700}
+.au-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.au-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.au-chip{min-height:40px;border-radius:10px;background:#222a33;color:#cfd8df;border:1px solid rgba(255,255,255,.08);font:700 13px Tahoma,Arial,sans-serif;cursor:pointer;padding:4px 2px}
+.au-chip small{display:block;font-size:10px;font-weight:400;opacity:.8;direction:rtl}
+.au-chip.on{background:#ff9f1c;color:#111;border-color:#ff9f1c}
+.au-sel{width:100%;height:42px;box-sizing:border-box;padding:0 10px;font:13px Tahoma,Arial,sans-serif;background:#222a33;color:#e6edf3;border:1px solid rgba(255,255,255,.1);border-radius:10px;direction:rtl}
+.au-row{display:grid;grid-template-columns:78px 1fr 62px;align-items:center;gap:8px;min-height:44px}
+.au-lab{font-size:12px;font-weight:600;color:#cfd8df}
+.au-val{font-size:12px;color:#ffb347;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.au-rng{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:transparent;direction:ltr;--p:50%}
+.au-rng::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ff9f1c var(--p),#2b333c var(--p))}
+.au-rng::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#e9eef2;border:2px solid #ff9f1c;box-shadow:0 1px 3px #000}
+.au-rng::-moz-range-track{height:4px;border-radius:2px;background:#2b333c}
+.au-rng::-moz-range-progress{height:4px;border-radius:2px;background:#ff9f1c}
+.au-rng::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#e9eef2;border:2px solid #ff9f1c}
+</style>
+</head><body>
 <div id="err" hidden></div>
 <script>window.addEventListener('error',function(e){var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='⚠️ خطأ: '+e.message+(e.lineno?' (سطر '+e.lineno+')':'')}});</script>
 <div id="stage"><div id="app">
@@ -672,7 +715,40 @@ $('mpanel').addEventListener('click',e=>{const t=e.target.closest&&e.target.clos
 function chainChanged(id){if(mx)rebuildChain(mx,id);applyMix();badges();renderPanel();schedTune()}
 const liveFx=(id,s)=>mx&&mx.nodes[id].fxs.find(z=>z.s===s);
 function menuHtml(ch){let h='<div class="fxmenu"><div class="fxph"><b>＋ إضافة فلتر · '+ch.n+'</b><span data-a="mclose" class="fxpx">✕</span></div>';CATS.forEach((cn,ci)=>{const ks=Object.keys(FX).filter(k=>FX[k].c===ci&&(!FX[k].vo||(/^v\d*$/.test(ch.id)&&!ch.fx.some(x=>x&&x.t===k))));if(ks.length)h+=`<div class="cat">${cn}</div>`+ks.map(k=>`<button data-a="pick" data-t="${k}"><b>${FX[k].n} · ${FX[k].ar} <i class="fxi" data-a="info" data-t="${k}">i</i></b><small>${FX[k].ds}</small></button>`).join('')});return h+'</div>'}
-function paramsHtml(s){if(s.t==='aive')return aiHtml(s);if(s.t==='eq'&&typeof eqHtml==='function')return eqHtml(s);const d=FX[s.t];d.k.forEach(k=>{if(s.p[k[0]]===undefined)s.p[k[0]]=k[4]});let h=`<div class="sl" style="margin-bottom:5px;color:#9fb0bd">${d.ds}</div>`;if(d.pre)h+='<div class="pre">'+d.pre.map((p,j)=>`<button data-a="pre" data-i="${j}">${p[0]}</button>`).join('')+'</div>';
+/* ===== Auto-Tune panel UI (UI only: same s.p keys, same liveFx/schedTune calls as the old knobs) ===== */
+const auFmt=(k,v)=>{const r=Math.abs(v-Math.round(v))<.05?String(Math.round(v)):v.toFixed(1);return(k[0]==='tr'&&v>.04?'+':'')+r+(k[5]?(k[5]==='%'?'':' ')+k[5]:'')};
+const auPts=()=>FX.atune.pre.map(p=>[p[1],p[2]]);
+function auM(str,spd){const P=auPts();let b=[0,1e9];for(let i=0;i<P.length-1;i++){const x0=P[i][0],y0=P[i][1],dx=P[i+1][0]-x0,dy=P[i+1][1]-y0,t=Math.max(0,Math.min(1,((str-x0)*dx+(spd-y0)*dy)/(dx*dx+dy*dy))),d=Math.hypot(str-(x0+t*dx),spd-(y0+t*dy));if(d<b[1])b=[(i+t)/(P.length-1),d]}return b}
+function auFrom(m){const P=auPts(),n=P.length-1,x=Math.max(0,Math.min(1,m))*n,i=Math.min(n-1,Math.floor(x)),t=x-i;return[Math.round(P[i][0]+(P[i+1][0]-P[i][0])*t),Math.round(P[i][1]+(P[i+1][1]-P[i][1])*t)]}
+function auHtml(s){const d=FX.atune;d.k.forEach(k=>{if(s.p[k[0]]===undefined)s.p[k[0]]=k[4]});
+ const row=key=>{const j=d.k.findIndex(k=>k[0]===key),k=d.k[j],v=s.p[key];return `<div class="au-row"><b class="au-lab" data-aurst="${j}">${k[1]}</b><input class="au-rng" type="range" data-aur="${j}" min="${k[2]}" max="${k[3]}" step="${key==='tr'?0.1:1}" value="${v}" style="--p:${(v-k[2])/(k[3]-k[2])*100}%"><span class="au-val" data-auv="${j}">${auFmt(k,v)}</span></div>`};
+ const ki=s.p.key|0,ei=s.p.eng|0,si=s.p.sc|0,sel=(z,i)=>`<select hidden data-a="sel" data-k="${z[0]}">${z[2].map((x,j)=>`<option value="${j}"${i===j?' selected':''}>${x}</option>`).join('')}</select>`;
+ const Z=Object.fromEntries(d.sels.map(z=>[z[0],z]));
+ return `<div class="au-p">
+<div class="au-sec"><div class="au-sh">نتيجة التصحيح</div><div class="atst" id="atst">${atMsg}</div><canvas id="atviz" class="au-cv" width="320" height="120"></canvas><div class="au-lg"><span><i style="background:#9a94b3"></i>غناؤك الأصلي</span><span><i style="background:#ec4899"></i>بعد التصحيح</span></div><div class="au-nt">يُطبَّق على تسجيلك قبل باقي الفلاتر</div></div>
+<div class="au-sec"><div class="au-sh">الأسلوب</div><div class="au-mw"><div class="au-k" id="auK"></div><div class="au-mr"><div class="au-ml" id="auL"></div><div class="au-mv" id="auV"></div></div></div><div class="au-bar"><i id="auF"></i><u style="left:0"></u><u style="left:50%"></u><u style="left:100%"></u></div><div class="au-tb"><button type="button" data-aum="0">${d.pre[0][0]}</button><button type="button" data-aum="1">${d.pre[1][0]}</button><button type="button" data-aum="2">${d.pre[2][0]}</button></div></div>
+<div class="au-sec"><div class="au-sh">النغمة والسلم والمحرك</div>${sel(Z.key,ki)}${sel(Z.eng,ei)}<div class="au-sl">النغمة الأساسية</div><div class="au-chips">${KEYN.map((n,i)=>`<button type="button" class="au-chip${i===ki?' on':''}" data-aukey="${i}">${n}</button>`).join('')}</div><div class="au-sl">السلم الموسيقي</div><select class="au-sel" data-a="sel" data-k="sc">${SCN.map((x,j)=>`<option value="${j}"${si===j?' selected':''}>${x}</option>`).join('')}</select><div class="au-sl">محرك المعالجة</div><div class="au-seg"><button type="button" class="au-chip${ei===0?' on':''}" data-auen="0"><b>Precise</b><small>دقيق بعد التسجيل</small></button><button type="button" class="au-chip${ei===1?' on':''}" data-auen="1"><b>Real-time</b><small>لحظي (Insert)</small></button></div></div>
+<div class="au-sec"><div class="au-sh">التصحيح</div>${row('str')}${row('spd')}${row('hum')}${row('flex')}</div>
+<div class="au-sec"><div class="au-sh">الصوت</div>${row('fp')}${row('tr')}${row('mix')}<div class="au-nt">اضغط مرتين على اسم الإعداد لإرجاعه للقيمة الافتراضية</div></div>
+</div>`}
+function auWire(P,s,ch){const R=P.querySelector('.au-p');if(!R)return;const d=FX.atune,K={};d.k.forEach((k,j)=>K[k[0]]=j);
+ const live=()=>{const x=liveFx(ch.id,s);if(x){SMOOTH=1;try{x.upd()}finally{SMOOTH=0}}},go=()=>{live();schedTune()},q=(a,j)=>R.querySelector('['+a+'="'+j+'"]');
+ const row=(key,skip)=>{const j=K[key],k=d.k[j],v=s.p[key],i=q('data-aur',j);if(!skip)i.value=v;i.style.setProperty('--p',((v-k[2])/(k[3]-k[2])*100)+'%');q('data-auv',j).textContent=auFmt(k,v)};
+ const kn=R.querySelector('#auK'),lb=R.querySelector('#auL'),rd=R.querySelector('#auV'),bf=R.querySelector('#auF'),tb=[...R.querySelectorAll('[data-aum]')];
+ let r0=auM(s.p.str,s.p.spd),mv=r0[0],cust=r0[1]>3;
+ const paint=()=>{kn.style.setProperty('--r',(mv*270-135)+'deg');bf.style.width=(mv*100)+'%';
+  lb.textContent=cust?'مخصص':mv<.02?d.pre[0][0]:Math.abs(mv-.5)<.02?d.pre[1][0]:mv>.98?d.pre[2][0]:mv<.5?'بين '+d.pre[0][0]+' و'+d.pre[1][0]:'بين '+d.pre[1][0]+' و'+d.pre[2][0];
+  rd.textContent='Strength '+auFmt(d.k[K.str],s.p.str)+' · Smooth '+auFmt(d.k[K.spd],s.p.spd);
+  tb.forEach((b,i)=>b.classList.toggle('on',!cust&&Math.abs(mv-i/2)<.02))};
+ const sync=()=>{const r=auM(s.p.str,s.p.spd);mv=r[0];cust=r[1]>3;paint()};
+ const setM=v=>{if(v<.035)v=0;else if(Math.abs(v-.5)<.035)v=.5;else if(v>.965)v=1;mv=v;cust=false;const a=auFrom(v);s.p.str=a[0];s.p.spd=a[1];row('str');row('spd');paint();go()};
+ mkKnob(kn,0,1,0,()=>mv,setM);paint();
+ tb.forEach((b,i)=>b.onclick=()=>setM(i/2));
+ R.querySelectorAll('[data-aur]').forEach(i=>{const k=d.k[+i.dataset.aur];i.oninput=()=>{s.p[k[0]]=+i.value;row(k[0],1);if(k[0]==='str'||k[0]==='spd')sync();go()}});
+ R.querySelectorAll('[data-aurst]').forEach(b=>b.ondblclick=()=>{const k=d.k[+b.dataset.aurst];s.p[k[0]]=k[4];row(k[0]);if(k[0]==='str'||k[0]==='spd')sync();go()});
+ const pick=(attr,key)=>{const sl=R.querySelector('select[data-k="'+key+'"]'),bs=[...R.querySelectorAll('['+attr+']')];bs.forEach(b=>b.onclick=()=>{const v=+b.getAttribute(attr);sl.value=v;sl.dispatchEvent(new Event('change',{bubbles:true}));bs.forEach(x=>x.classList.toggle('on',x===b))})};
+ pick('data-aukey','key');pick('data-auen','eng')}
+function paramsHtml(s){if(s.t==='aive')return aiHtml(s);if(s.t==='eq'&&typeof eqHtml==='function')return eqHtml(s);if(s.t==='atune')return auHtml(s);const d=FX[s.t];d.k.forEach(k=>{if(s.p[k[0]]===undefined)s.p[k[0]]=k[4]});let h=`<div class="sl" style="margin-bottom:5px;color:#9fb0bd">${d.ds}</div>`;if(d.pre)h+='<div class="pre">'+d.pre.map((p,j)=>`<button data-a="pre" data-i="${j}">${p[0]}</button>`).join('')+'</div>';
 (d.sels||[]).forEach(z=>{h+=`<div class="sl">${z[1]}</div><select class="fxsel" data-a="sel" data-k="${z[0]}">${z[2].map((x,j)=>`<option value="${j}"${(s.p[z[0]]|0)===j?' selected':''}>${x}</option>`).join('')}</select>`});
 h+='<div class="eqk" style="flex-wrap:wrap;gap:8px 0">'+d.k.map((k,j)=>`<div style="width:${d.k.length>3?'33%':'auto'}"><div class="kn" data-k="${j}" style="margin:0 auto 3px"></div><small>${k[1]}</small><small data-v="${j}"></small></div>`).join('')+'</div>';
 if(s.t==='reverb')h+=`<canvas id="rvviz" width="260" height="96" style="width:100%;height:96px;background:#1f2327;border-radius:3px"></canvas><div class="sl">الأزرق = ذيل الصدى · الوردي = الحدّة (Damping) · الأصفر = انعكاسات مبكرة · المنطقة الفاتحة = Pre-delay (وضوح الكلمات) · الأخضر = عرض الستيريو</div>`;if(s.t==='atune')h+=`<div class="atst" id="atst">${atMsg}</div><canvas id="atviz" width="260" height="90" style="height:90px;background:#1f2327;border-radius:3px"></canvas><div class="sl">النقاط الرمادية = غناؤك · الملونة = بعد التصحيح · يُطبَّق على تسجيلك قبل باقي الفلاتر</div>`;return h}
@@ -680,9 +756,9 @@ function renderPanel(){const P=$('mpanel'),ch=ST.ch.find(x=>x.id===sel);badges()
 if(!ch){P.innerHTML='<div class="ph">Master</div><div class="slot" style="cursor:default">اختر قناة لإضافة الفلاتر عليها</div>';return}
 let h=`<div class="ph">${ch.n||('مسار '+(ST.ch.indexOf(ch)+1))}</div>`;
 ch.fx.forEach((s,n)=>{if(!s){h+=`<div class="slot" data-n="${n}" data-a="add"><i class="led"></i>Slot ${n+1}<span class="plus">＋</span></div>`;if(menuSl===n)h+=menuHtml(ch)}
-else{h+=`<div class="slot${s.on?' on':''}${openSl===n?' op':''}" data-n="${n}" data-a="open"><i class="led${s.on?' on':''}" data-a="byp"></i><span class="abv" title="${FX[s.t].n}">${FX[s.t].n.slice(0,4)}</span><span class="fxtl"><i class="fxi" data-a="info" data-t="${s.t}">i</i><u data-a="up">▲</u><u data-a="dn">▼</u><u data-a="del">🗑</u></span></div>`;if(openSl===n)h+=`<div class="fxpop" data-a="pclose"><div class="fxpin${s.t==='eq'?' fxeq':''}"><div class="fxph"><b>${FX[s.t].n} · ${ch.n}</b><span class="fxtl"><span data-a="pclose" class="fxpx">✕</span></span></div>${paramsHtml(s)}</div></div>`}});
+else{h+=`<div class="slot${s.on?' on':''}${openSl===n?' op':''}" data-n="${n}" data-a="open"><i class="led${s.on?' on':''}" data-a="byp"></i><span class="abv" title="${FX[s.t].n}">${FX[s.t].n.slice(0,4)}</span><span class="fxtl"><i class="fxi" data-a="info" data-t="${s.t}">i</i><u data-a="up">▲</u><u data-a="dn">▼</u><u data-a="del">🗑</u></span></div>`;if(openSl===n)h+=`<div class="fxpop" data-a="pclose"><div class="fxpin${s.t==='eq'?' fxeq':''}${s.t==='atune'?' fxat':''}"><div class="fxph"><b>${FX[s.t].n} · ${ch.n}</b><span class="fxtl"><span data-a="pclose" class="fxpx">✕</span></span></div>${paramsHtml(s)}</div></div>`}});
 if(ch.fx.length<32)h+='<div class="slot" data-a="more" style="justify-content:center;color:#4fc3f7;font-weight:700">＋ إضافة خانة فلتر جديدة</div>';P.innerHTML=h;const s=ch.fx[openSl];if(s){P.querySelectorAll('.kn[data-k]').forEach(el=>{const k=FX[s.t].k[+el.dataset.k],tx=P.querySelector(`[data-v="${el.dataset.k}"]`),t=()=>tx.textContent=fmtV(k,s.p[k[0]]);t();
-mkKnob(el,0,1,toN(k,k[4]),()=>toN(k,s.p[k[0]]),v=>{s.p[k[0]]=fromN(k,v);t();const x=liveFx(ch.id,s);if(x){SMOOTH=1;try{x.upd()}finally{SMOOTH=0}}if(s.t==='atune')schedTune();if(s.t==='reverb')drawRv(s)})});drawViz();if(s.t==='reverb')drawRv(s);if(s.t==='eq'&&typeof eqInit==='function')eqInit(s,ch)}}
+mkKnob(el,0,1,toN(k,k[4]),()=>toN(k,s.p[k[0]]),v=>{s.p[k[0]]=fromN(k,v);t();const x=liveFx(ch.id,s);if(x){SMOOTH=1;try{x.upd()}finally{SMOOTH=0}}if(s.t==='atune')schedTune();if(s.t==='reverb')drawRv(s)})});if(s.t==='atune')auWire(P,s,ch);drawViz();if(s.t==='reverb')drawRv(s);if(s.t==='eq'&&typeof eqInit==='function')eqInit(s,ch)}}
 $('mpanel').onclick=e=>{const t=e.target.closest('[data-a]');if(!t)return;const ch=ST.ch.find(x=>x.id===sel),sl=t.closest('.slot'),n=sl?+sl.dataset.n:(t.closest('.fxpop')?openSl:-1),a=t.dataset.a;if(!ch)return;
 if(a==='more'){ch.fx.push(null);menuSl=ch.fx.length-1;openSl=-1;renderPanel();const m=$('mpanel').querySelector('.fxmenu');m&&m.scrollIntoView({behavior:'smooth',block:'nearest'})}
 else if(a==='add'){menuSl=menuSl===n?-1:n;renderPanel()}
