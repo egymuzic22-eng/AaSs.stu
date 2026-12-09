@@ -1,5 +1,46 @@
 # AS.studio — SESSION_HANDOFF (update entry)
 
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat. Backups: `index.backup_before_floatwin.html` (original, before unified windows) and `index.backup_before_handle.html` (before the drag handle).
+
+## Last session: bottom drag handle on every floating window
+- Every AS_FW window now has a white pill handle at the bottom-centre edge: drag down = expand (like the title-bar button), drag up = back to normal 57%. 22px threshold, touch + mouse, no conflict with content scrolling or the Mixer horizontal swipe. Auto-applied to all current and future windows (`AS_FW.attach`, `AS_FW.make`). Details/tests in PROJECT_STATE.
+- Phone checklist: (1) handle is easy to grab with the thumb on each of Drums / Lyrics / Mixer / Piano Roll, (2) a normal tap does not trigger it, (3) scrolling the window content and swiping the Mixer strips still feel normal, (4) in Piano Roll the handle does not bother note drawing (it overlays 150x28px at the bottom centre; if it does, tell me to move it into the title bar or shrink it), (5) title-bar maximize button still works.
+- Still pending from before: where to put the Presets (راب/بوب/شرقي) button, "play beat while recording" and the sync slider (Recording window has no entry), and the yellow-border reference image was never received (sizes still 96% x 57% from the text).
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: unified floating windows (AS_FW) + Playlist button
+- Backup before this change: `index.backup_before_floatwin.html`. Details and test list in PROJECT_STATE.
+- All floating windows (Drums, Lyrics, Mixer, Key/Melody, Piano Roll) now share one system: 96% x 57% of the screen, anchored above the bottom panel, internal scroll, maximize button (up to the bottom of the logo/header). Only one window at a time. New windows: use `AS_FW.make(...)` or class `win` (see PROJECT_STATE).
+- Bottom bar: "التسجيل" replaced by "Playlist" (closes every floating window). Recording = the red button in the transport (unchanged code). The Recording window stays hidden in the DOM; its Presets (راب/بوب/شرقي) button, "play beat while recording" checkbox and sync slider currently have NO button anywhere.
+- The yellow-border reference image was not attached; if the size/position differs, send it. Numbers to change: `--fw-h:57%` and `left/right:2%` in `<style id="fwSys">`.
+- Please test on the phone: (1) each tab opens one window of the same size at the same place, (2) the maximize button stops under the logo, (3) Mixer: swipe the strips left/right, faders/knobs/filter panel as before, (4) Piano Roll at 57% (collapse the toolbar with the grip if the grid is too short), (5) Playlist button closes everything, (6) record with the red button and stop it.
+- Decisions pending: where to put the Presets (راب/بوب/شرقي) button now that the Recording window is gone; where to reopen Automation (still no button).
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: stutter — retired mixers left running
+- Backup before this change: `index.backup_before_stutterfix.html`. Details in PROJECT_STATE.
+- Edited index.html in 3 places: new `retireMixer(M)` + its use in `syncLanes` and `projAfter` (was `mx.mg.disconnect()` only, which leaked the old limiter worklet, WaveShaper, analysers and filter chains).
+- The AS_Audio_Diag / AS_Audio_Diag2 test pages were dropped by decision; do not build new test pages.
+- Please test on the phone: (1) fully close and reopen the app, open a project and play with FX off: is it smooth now? (2) open 3-4 projects / add and remove lanes in one session, then play again: does it stay smooth (before, it should have gotten worse)? (3) export a project and record a take once to confirm nothing changed; (4) check Auto-Tune Real-time still works after a project open.
+- If it still stutters right after a clean start with no edits: the cause is the always-on master chain on this phone; send the full 📊 report text and `index.backup_before_phase2.html` so the pre-Phase-2 file can be compared.
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate, or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
 
 ## Last session: Auto-Tune window redesign (UI only)

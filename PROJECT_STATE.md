@@ -1,3 +1,66 @@
+# AS.studio — PROJECT_STATE (update entry: bottom drag handle for every AS_FW window)
+
+Backups kept: `index.backup_before_floatwin.html` (before the unified windows, UNCHANGED) and NEW `index.backup_before_handle.html` (= the version right before this change). Diff of this change: 23 changed lines inside the existing AS_FW block only. Nothing outside `#fwSys` / `#fwCore` was touched (no audio / Auto-Tune / EQ / recording change, no feature removed, window sizes/positions and `--fw-h` etc. unchanged).
+
+## What changed
+- **Bottom drag handle** (`.fwh`): white pill (48x5px, brighter/wider while held) inside a 150x28px touch area, centred on the bottom edge of EVERY floating window (Drums, Lyrics, Mixer, Key/Melody, Piano Roll).
+  - Drag **down** >= 22px = expand (`fwmax`, same as the title-bar button: stops under the logo/header). Drag **up** >= 22px = back to the unified normal size (57%). One step per gesture; a tap or a move under 22px does nothing; small haptic tick (`navigator.vibrate(8)`) when it triggers.
+  - Pointer Events: works with touch (Android) and mouse (PC). `touch-action:none` + pointer capture on the handle only, so it never competes with the window's content scroll or the Mixer horizontal swipe (those start on other elements).
+  - In rotated PC mode (stage rotated -90deg) the drag axis is mapped (screen X = stage Y).
+  - The title-bar maximize button works exactly as before; both controls share `AS_FW.setMax()`.
+- **Automatic for all windows**: `AS_FW.attach(el)` is called for every `.win` at load, again on every `AS_FW.sync()` (it moves the handle back to be the LAST child if later code appended something), for `#rollOv` when it opens, and inside `AS_FW.make()` for new windows. Nothing to do for a future window.
+- Layout: in `.win` windows the handle is `position:sticky;bottom:0` (stays at the bottom edge while the content scrolls; adds 28px of end space so the last content is not covered). In Piano Roll it is an absolute overlay (no extra layout space; it covers 150x28px at the bottom centre of the grid). Roll also gets it as the last child of `#rollOv`.
+- New API: `AS_FW.setMax(el,on)`, `AS_FW.attach(el)`, `AS_FW.bind(handle,el)`, `AS_FW.TH` (threshold px, default 22). Tune the look in the `.fwh` CSS rules in `#fwSys`.
+
+## Tests (headless Chromium, 360x802 touch emulation + 1000x800 mouse + rotated PC mode): 58/58 + previous 53/53 regression
+- All 4 window kinds (Drums, Lyrics, Mixer, Piano Roll): handle exists, is the last child, centred (<2px), at the bottom edge, target 150x28.
+- 8px move = nothing; tap = nothing; drag up while normal = nothing; drag down 60px = expands exactly to the header bottom; drag up = returns to the exact original height; title button still toggles; handle-expand then button-collapse works; always exactly one window open.
+- Content touch-scroll inside Drums still scrolls (scrollTop > 0) without resizing; handle stays at the bottom edge while scrolled. Mixer horizontal swipe still works (scrollLeft > 0) without resizing.
+- Mouse (desktop): tiny drag nothing, drag down expands, drag up collapses. Rotated PC mode: down/up map correctly.
+- Previous geometry suite (96% x 57%, dock anchor, maximize, exclusivity, Playlist, record button, landscape) all pass unchanged. JS syntax of all scripts OK, no page errors.
+
+## NOT tested (needs the real phone)
+Finger feel on OPPO A5 Pro 4G (is 22px right? is the 28px target easy to grab with a thumb?), vibration on that device, handle hiding the bottom ~28px of the Mixer hint text / Piano Roll grid bottom centre in real use, drag on a real PC mouse in the rotated layout.
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: unified floating-window system AS_FW + Playlist button)
+
+Backup: `index.backup_before_floatwin.html` = file before this change (byte-identical). To roll back, use it as index.html.
+Scope kept: no audio engine / recording / Auto-Tune / PSOLA / EQ / dynamics change, no window content redesign, rest of the app layout untouched (diff = 73 changed lines + 1 new block).
+Note: the reference image with the yellow borders was NOT attached (only index.html + 2 .md files). Geometry was taken from the request text: 96% width, 57% height, bottom-anchored right above the bottom control panel (same anchor the windows already used), horizontally centred (2% margin each side).
+
+## What changed (index.html)
+1. **New block `<style id="fwSys">` + `<script id="fwCore">`** (right before `<script id="dsp">`). One CSS rule-set gives EVERY floating window (`.win`, `.fw`, `#w-mix`, `#rollOv.rollWin`) the same size/position: `left/right 2%`, `bottom: var(--fw-bot)` (= dock height), `height: min(var(--fw-h)=57%, var(--fw-hmax))`, internal scrolling (`overflow-y:auto`, `overflow-x:hidden`; window title bar stays pinned). Specificity is higher than the old per-window rules, which are left in the file but no longer win (`#w-mix{width:98vw!important}`, `rollCss`, `body.por .win` etc.).
+2. **Maximize button** in every window title bar (Drums, Lyrics, Mixer, Key/Melody, Piano Roll): vertical-arrows icon; toggles class `fwmax` = height `--fw-hmax` = the space between the bottom panel and the BOTTOM EDGE of the logo/header (`#brandTop`), so the logo is never covered and the app layout is not changed. Press again = restore. Old 3-state ⬍ button (normal / 74% / mini 46px) was replaced by this 2-state button; the old "mini" state no longer exists.
+3. **Only one floating window at a time, in every mode**: `toggleWin` now closes all other windows (it used to do this only in portrait/narrow screens) and removes the Piano Roll overlay; `openRoll()` first closes every `.win`. Windows always open at normal height (maximize is reset on open/close).
+4. **Bottom bar**: the "التسجيل" tab was replaced (same position) by **Playlist** (`#plTab`). Playlist = the main playlist view: pressing it closes every floating window (Drums, Lyrics, Mixer, Key, Piano Roll) and leaves the Playlist alone. The tab is highlighted when no floating window is open. Tab highlight logic is centralised in `AS_FW.sync()`.
+5. **Recording window cancelled as a UI entry**: no tab opens it any more. The red record button in the transport (`#tbRec`, already existing) is the way to record. `#w-rec` stays in the DOM, hidden, so the whole recording code (recBtn, meter, timer, withBeat checkbox, latency slider) is untouched and still works.
+6. **Mixer**: same geometry as the others; strips still swipe left/right inside the mixer (`#mixer` overflow-x), filter panel scroll and all faders/knobs unchanged.
+
+## Reusable API for future windows (`window.AS_FW`)
+- Any element with class `win` (id `w-<key>`) or `fw` automatically gets the same size, position, scrolling.
+- `AS_FW.make({key,title,html,tab:{label,svg}})` builds a complete window (title bar, maximize, close, optional bottom-bar tab). Open/close with `toggleWin(key)`; it closes the others automatically.
+- Change the whole system by editing `--fw-h` / `left,right` in `#fwSys`. `AS_FW.toggle(el)`, `AS_FW.closeWins()`, `AS_FW.showPlaylist()`, `AS_FW.sync()`, `AS_FW.metrics()` (recomputes `--fw-bot/--fw-top/--fw-hmax`; runs on resize, orientation, layout-class change, and ResizeObserver of the bottom panel/header).
+
+## Tests (headless Chromium, 360x802 @2x touch emulation — NOT the phone): 53/53 passed + extra checks
+- For Drums, Lyrics, Mixer and Piano Roll: width = 96.0%, height = 57.0%, bottom edge = top of the bottom panel (+/-1.5px), no content outside the window, internal scrolling only.
+- Maximize reaches exactly the bottom edge of the header (top = 66px = header bottom) and never covers the logo; restore returns to the original height; close works.
+- Exclusivity: tab -> tab, roll -> window, window -> roll, Key window -> "Piano Roll" button, track head -> Mixer: always exactly 1 visible window. Playlist button after Mixer / Drums / Piano Roll: 0 floating windows, Playlist tab highlighted.
+- Mixer: real touch drag left = scrollLeft 87, drag right = back to 0; geometry unchanged after swiping.
+- Recording: red button -> chooser -> "تسجيل مباشر" starts recording (button turns to stop state, tbRec highlighted), second press stops it (fake microphone). No page errors in any run.
+- Landscape/PC mode (800x360): same 96% x 57%, one window at a time, Playlist closes all.
+- JS syntax of all 18 script blocks: 0 errors. No animation / timer / rAF added (only ResizeObserver + 2 small MutationObservers on body).
+
+## NOT tested (needs the real phone)
+Touch feel and sizes on OPPO A5 Pro 4G, exact match with your yellow-border reference (image not received), Piano Roll usability at 57% (toolbar takes much of the height; the existing grip still collapses the toolbar), window dragging on PC mode (windows are now anchored, not draggable), real microphone recording.
+
+## Consequences to know
+- Because the Recording window has no entry now, its controls are not reachable from the UI: "✨ Presets للصوت — راب / بوب / شرقي" (`openPresets`), "تشغيل الإيقاع أثناء التسجيل" (`#withBeat`, stays checked) and the extra sync slider (`#lat`, stays 0). Code and defaults are intact; they only need a new button location if wanted.
+- Old `wfull/wmini` code and CSS remain as dead code (harmless).
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: stutter investigation — retired mixers kept running)
 
 Backup: `index.backup_before_stutterfix.html` = file before this change (byte-identical). To roll back, use it as index.html.
