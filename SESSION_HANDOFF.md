@@ -1,5 +1,28 @@
 # AS.studio — SESSION_HANDOFF (update entry)
 
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: windows 1mm smaller, playlist dim/blur, drag handle removed
+- All floating windows are 1mm smaller on every side; a very light dark tint + 1.2px blur covers the playlist (below the logo, above the dock) while a window is open; the bottom drag handle was removed (title-bar maximize button stays). Backup: `index.backup_before_fwtune.html`. Details in PROJECT_STATE.
+- Please check on the phone: (1) the 1mm gap looks right on all windows, (2) the dim/blur is barely noticeable as requested, (3) playback stays smooth with a window open (if not, remove the blur in `#fwDim`), (4) Piano Roll and Mixer still behave.
+- Still pending from before: where to put the Presets (راب/بوب/شرقي) button, "play beat while recording" and the sync slider, Automation button.
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: Drums window — hint sentence removed
+- Removed "الباترن · مرة = ضربة · مرتين = قوية" from the Drums window and made the pattern rows taller (30px -> 35px) to use the freed space. Backup: `index.backup_before_drumhint.html`. Details in PROJECT_STATE.
+- Please check on the phone: the rows look good and the pads are easy to tap; if you want even bigger pads or something else in that space, say so.
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat. Backups: `index.backup_before_floatwin.html` (original, before unified windows) and `index.backup_before_handle.html` (before the drag handle).
 
 ## Last session: bottom drag handle on every floating window

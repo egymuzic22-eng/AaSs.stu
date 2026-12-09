@@ -1,3 +1,24 @@
+# AS.studio — PROJECT_STATE (update entry: windows 1mm smaller + playlist dim/blur + drag handle removed)
+
+Backup: `index.backup_before_fwtune.html` (= file before this change). Edits only inside `#fwSys` / `#fwCore`. No audio / Auto-Tune / EQ / recording / layout-structure change.
+- **Size**: every floating window (Drums, Lyrics, Mixer, Key/Melody, Piano Roll) is inset 1mm on all four sides: `left/right: calc(2% + 1mm)`, `bottom: calc(var(--fw-bot) + 1mm)`, `height: calc(min(var(--fw-h),var(--fw-hmax)) - 2mm)` (maximized: `calc(var(--fw-hmax) - 2mm)`). Measured at 360px: +3.78px each side, same 57% base height.
+- **Playlist dim/blur**: new `#fwDim` (created once by `AS_FW.sync`, child of `#stage`): fixed, `top:var(--fw-top)` (bottom of the logo) to `bottom:var(--fw-bot)` (top of the dock), full width, z-index 60 (under windows z61, over playlist), `background:rgba(0,0,0,.13)` + `backdrop-filter:blur(1.2px)`, `pointer-events:none` (playlist stays tappable). Shown only while any window or the Piano Roll is open; `display:none` otherwise (zero cost), class toggled only when the state changes, no animation. Tune the two numbers in `#fwDim` in `#fwSys`.
+- **Drag handle removed**: `.fwh` CSS, `bind`, `TH` and the handle creation are gone; `AS_FW.attach` is now an empty function kept so existing calls do not break. The title-bar maximize button (`AS_FW.toggle/setMax`) is unchanged.
+- Tests (headless Chromium 360x802): all 4 windows + Piano Roll same size/position, maximize ok, dim on for each window and Roll, off after Playlist button, no `.fwh` left, no page errors; landscape 1000x600 also ok.
+- Not tested on the real phone: how the blur feels and whether it costs frames while playing on OPPO A5 Pro 4G. If it stutters, set `backdrop-filter` to `none` in `#fwDim` (dim stays).
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: Drums window hint removed)
+
+Backup: `index.backup_before_drumhint.html` (= file before this change).
+- Removed the Arabic hint line `🎛 الباترن · مرة = ضربة · مرتين = قوية` from the top of the Drums window (`#w-beat`). Tap-once = hit / tap-twice = accent behaviour is unchanged (only the text label is gone).
+- Freed space (~40px) used for the step grid: `.sl` and `.sc` height 30px -> 35px (8 rows x +5px), so pads are easier to tap. Nothing else touched.
+- Checked: the `#w-beat>div:nth-child(3){order:30}` rule targets another div (the title bar `.wt` is child 1), so removing the hint does not shift it. Headless test: no page errors, hint gone, cells 35px, child order unchanged.
+- Not tested on the real phone: look/fit of the taller rows on OPPO A5 Pro 4G.
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: bottom drag handle for every AS_FW window)
 
 Backups kept: `index.backup_before_floatwin.html` (before the unified windows, UNCHANGED) and NEW `index.backup_before_handle.html` (= the version right before this change). Diff of this change: 23 changed lines inside the existing AS_FW block only. Nothing outside `#fwSys` / `#fwCore` was touched (no audio / Auto-Tune / EQ / recording change, no feature removed, window sizes/positions and `--fw-h` etc. unchanged).

@@ -121,8 +121,8 @@ body.pc #tb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:
 canvas.kc{width:100%;height:110px;background:#1f2327;border-radius:8px;display:none}.kinfo{margin-top:8px;font-size:12px;color:#9aa5ad}.kinfo summary{cursor:pointer;color:#c4b5fd}.kinfo b{color:#e4eaee}
 
 .seq{direction:ltr;overflow-x:auto;margin:6px 0}.sr{display:flex;align-items:center;gap:2px;margin-bottom:3px;min-width:330px}
-.sl{flex:none;width:58px;height:30px;border:0;border-radius:5px;background:#1f2327;color:#e4eaee;font:11px Tahoma,Arial,sans-serif;border-left:4px solid var(--c);cursor:pointer;padding:0 2px}.sr.sel .sl{background:#3a444c;outline:1px solid #c4b5fd}
-.sc{flex:1;min-width:15px;height:30px;border-radius:4px;background:#323a40;display:block;cursor:pointer}.sc.g{background:#3f4a52}.sc.on{background:var(--c)}.sc.acc{box-shadow:inset 0 0 0 2px #fff}.sc.cur{outline:2px solid #fff;outline-offset:-1px}.sr.mute{opacity:.35}
+.sl{flex:none;width:58px;height:35px;border:0;border-radius:5px;background:#1f2327;color:#e4eaee;font:11px Tahoma,Arial,sans-serif;border-left:4px solid var(--c);cursor:pointer;padding:0 2px}.sr.sel .sl{background:#3a444c;outline:1px solid #c4b5fd}
+.sc{flex:1;min-width:15px;height:35px;border-radius:4px;background:#323a40;display:block;cursor:pointer}.sc.g{background:#3f4a52}.sc.on{background:var(--c)}.sc.acc{box-shadow:inset 0 0 0 2px #fff}.sc.cur{outline:2px solid #fff;outline-offset:-1px}.sr.mute{opacity:.35}
 #rowEd label{display:block;margin-top:8px}
 
 body{background:radial-gradient(120% 50% at 50% -8%,#2b1a52 0%,#0e1013 52%) #0e1013}#pl{background:transparent}
@@ -258,7 +258,6 @@ body.por .bt2 button{height:40px!important;min-height:0!important;padding:2px 9p
 </div>
 <div class="win" id="w-beat" data-t="Drums" data-i="beat" hidden>
 <div class="chips" id="styles"></div>
-<div class="kh">🎛 الباترن · مرة = ضربة · مرتين = قوية</div>
 <div class="chips" id="patBar"></div><div class="seq" id="seq"></div>
 <div id="rowEd"></div>
 <div class="row2"><button class="btn alt" id="seqRnd">🎲 عشوائي</button><button class="btn alt" id="seqClr">🗑 مسح الكل</button><button class="btn alt" id="seqRst">↺ الباترن الأصلي</button></div>
@@ -304,18 +303,16 @@ body.por .bt2 button{height:40px!important;min-height:0!important;padding:2px 9p
    96% width, 57% height, bottom-anchored above the dock, internal scrolling, maximize button.
    Change the numbers here (--fw-h, left/right) and ALL windows follow. */
 :root{--fw-h:57%;--fw-bot:130px;--fw-top:96px;--fw-hmax:62vh}
-html body .win.win,html body .fw.fw,html body #w-mix.win,html body #rollOv.rollWin{position:fixed!important;left:2%!important;right:2%!important;top:auto!important;bottom:var(--fw-bot)!important;width:auto!important;min-width:0!important;max-width:none!important;height:min(var(--fw-h),var(--fw-hmax))!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;border-radius:16px 16px 12px 12px!important;overscroll-behavior:contain}
+html body .win.win,html body .fw.fw,html body #w-mix.win,html body #rollOv.rollWin{position:fixed!important;left:calc(2% + 1mm)!important;right:calc(2% + 1mm)!important;top:auto!important;bottom:calc(var(--fw-bot) + 1mm)!important;width:auto!important;min-width:0!important;max-width:none!important;height:calc(min(var(--fw-h),var(--fw-hmax)) - 2mm)!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;border-radius:16px 16px 12px 12px!important;overscroll-behavior:contain}
 html body .win.win,html body #w-mix.win{overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
 html body #rollOv.rollWin{overflow:hidden!important}
-html body .win.win.fwmax,html body .fw.fw.fwmax,html body #w-mix.win.fwmax,html body #rollOv.rollWin.fwmax{height:var(--fw-hmax)!important}
+html body .win.win.fwmax,html body .fw.fw.fwmax,html body #w-mix.win.fwmax,html body #rollOv.rollWin.fwmax{height:calc(var(--fw-hmax) - 2mm)!important}
 .win .wt{cursor:default!important}
 .wsz svg,.fwbtn svg{width:16px;height:16px;display:block;margin:auto;pointer-events:none}
 .wsz,.fwbtn{display:grid;place-items:center}
-/* bottom drag handle (added to every floating window by AS_FW.attach): drag DOWN = expand, drag UP = collapse */
-.fwh{flex:none;order:999;position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;width:150px;height:28px;margin:0 auto;align-self:center;touch-action:none;cursor:ns-resize;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;z-index:5}
-.fwh::before{content:'';width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.88);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.5);transition:width .12s,background .12s}
-.fwh.on::before{width:68px;background:#fff}
-#rollOv>.fwh{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);margin:0;order:0}
+/* light dim + faint blur over the playlist while any floating window is open (below the logo, above the dock) */
+#fwDim{display:none;position:fixed;left:0;right:0;top:var(--fw-top);bottom:var(--fw-bot);z-index:60;pointer-events:none;background:rgba(0,0,0,.13);-webkit-backdrop-filter:blur(1.2px);backdrop-filter:blur(1.2px)}
+#fwDim.on{display:block}
 </style>
 <script id="fwCore">
 (function(){
@@ -335,22 +332,15 @@ var FW=window.AS_FW={
  upd:function(el){var b=el&&el.querySelector('.wsz,.fwbtn');if(b)b.innerHTML=ICO[el.classList.contains('fwmax')?1:0]},
  setMax:function(el,on){FW.metrics();el.classList.toggle('fwmax',!!on);FW.upd(el)},
  toggle:function(el){FW.setMax(el,!el.classList.contains('fwmax'))},
- /* bottom drag handle: one per window, always the LAST child; threshold TH px of vertical travel so a normal touch/tap does nothing */
- attach:function(el){if(!el)return;var h=el.querySelector(':scope>.fwh');if(!h){h=document.createElement('div');h.className='fwh';h.setAttribute('role','separator');h.setAttribute('aria-label','drag to resize');FW.bind(h,el)}if(el.lastElementChild!==h)el.appendChild(h)},
- TH:22,
- bind:function(h,el){var y0=0,x0=0,id=null,done=false;
-   h.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;id=e.pointerId;y0=e.clientY;x0=e.clientX;done=false;h.classList.add('on');try{h.setPointerCapture(id)}catch(x){}e.preventDefault();e.stopPropagation()});
-   h.addEventListener('pointermove',function(e){if(e.pointerId!==id||done)return;var rot=document.getElementById('stage').classList.contains('rot'),dy=rot?(e.clientX-x0):e.clientY-y0;
-     if(dy>=FW.TH){done=true;FW.setMax(el,true);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}else if(dy<=-FW.TH){done=true;FW.setMax(el,false);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}});
-   var end=function(e){if(e.pointerId!==id)return;id=null;h.classList.remove('on');try{h.releasePointerCapture(e.pointerId)}catch(x){}};
-   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);h.addEventListener('lostpointercapture',function(e){if(e.pointerId===id){id=null;h.classList.remove('on')}})},
+ attach:function(el){},
  norm:function(el){el.classList.remove('fwmax');FW.upd(el)},
  closeOthers:function(except){document.querySelectorAll('.win').forEach(function(w){if(w!==except&&!w.hidden){w.hidden=true;FW.norm(w)}});var r=$('rollOv');if(r&&r!==except)r.remove()},
  closeWins:function(){FW.closeOthers(null);FW.sync()},
  showPlaylist:function(){FW.closeWins()},
  sync:function(){FW.metrics();document.querySelectorAll('.win:not([hidden])').forEach(FW.attach);FW.attach($('rollOv'));var any=!!$('rollOv');document.querySelectorAll('.win').forEach(function(w){if(!w.hidden)any=true});
    document.querySelectorAll('#tabs [data-w]').forEach(function(b){var w=$('w-'+b.dataset.w);if(w)b.classList.toggle('on',!w.hidden)});
-   var rt=$('rollTab');if(rt)rt.classList.toggle('on',!!$('rollOv'));var pt=$('plTab');if(pt)pt.classList.toggle('on',!any)},
+   var rt=$('rollTab');if(rt)rt.classList.toggle('on',!!$('rollOv'));var pt=$('plTab');if(pt)pt.classList.toggle('on',!any);
+   var dm=$('fwDim');if(!dm){dm=document.createElement('div');dm.id='fwDim';($('stage')||document.body).appendChild(dm)}if(dm.classList.contains('on')!==any)dm.classList.toggle('on',any)},
  make:function(o){var el=document.createElement('div');el.className='win fw';el.id='w-'+o.key;el.dataset.t=o.title;el.dataset.i=o.icon||'';el.hidden=true;
    var t=document.createElement('div');t.className='wt';var ti=document.createElement('span');ti.className='wti';ti.textContent=o.title;t.appendChild(ti);
    var g=document.createElement('div');g.className='wbt';var m=document.createElement('button');m.className='wsz';m.setAttribute('aria-label','تكبير');m.innerHTML=ICO[0];m.addEventListener('pointerdown',function(e){e.stopPropagation()});m.onclick=function(){FW.toggle(el)};
