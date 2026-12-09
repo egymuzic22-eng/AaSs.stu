@@ -1,3 +1,101 @@
+# AS.studio — PROJECT_STATE (CURRENT STATUS: Phase 3 IN PROGRESS — about 85%, NOT closed)
+
+## Phase order (Roadmap) and status
+1. Phase 1 — DONE (details below). 2. Phase 2 — DONE (details below). 3. **Phase 3 Piano Roll — PARTIAL** (see section). 4. Phase 4 Drums — not started. 5. Phase 5 Playlist + patterns — not started. 6. Phase 6 loop-restart delay — not started. 7. Phase 7 integration/saving/old projects — not started. 8. Phase 8 performance/sound/final report (OPPO A5 Pro 4G) — not started.
+Rules from the roadmap still apply: one phase at a time, backup before each, test after each, no out-of-scope edits, PC-test success is not proof for the phone, technical conflicts are explained BEFORE implementing.
+
+# PHASE 3 (Piano Roll) — update entry
+Backup: `index.backup_before_phase3.html` (= Phase 2 result).
+
+## Roadmap items vs. reality
+| # | Item | Status |
+|---|------|--------|
+| 1 | Roll linked to unified patterns | DONE: roll edits the selected pattern's melody (`melody` = live copy of `PAT.mels[PAT.pi]`) |
+| 2 | Key sound without perceptible delay | PARTIAL — see latency study |
+| 3 | Study audio path/scheduling, fix cause without random buffer cuts | STUDY DONE, root cause found, main fix NOT applied (needs your decision) |
+| 4 | Create/edit/preview several musical patterns | DONE (tested) |
+| 5 | Notes + settings (instrument, bars, scale) independent per pattern | DONE (tested: notes, `inst`, `bars`; scale cache now refreshed) |
+| 6 | Navigate/select patterns inside the roll | DONE: row `‹ ● name n/N › ＋` under the roll toolbar; tap the name opens the Patterns sheet |
+| 7 | Preview without adding to Playlist | DONE for the melody: roll ▶ (`startBeat`) scheduled the selected pattern's notes with an EMPTY Playlist. Drums in that same preview were not separately measured |
+| 8 | Keep timing / quantization / settings | `snap()`, note model and drawing untouched; no regression seen |
+
+## Changes in index.html
+- `melNote` live preview (`prev`) and `holdOn` (piano held keys) no longer add 20 ms / 10 ms of scheduling lead: they start at `ctx.currentTime`.
+- `__rollRedraw` also rebuilds the cached scale set (`SCS`) so a switched pattern shows its own scale highlighting.
+- patMgr: `openRoll` wrapper adds the pattern row (`rollNav`); `sel/redraw` create an empty `melody` if the roll is open and the selected pattern has none.
+
+## LATENCY STUDY (headless Chromium; no real audio hardware)
+- JS cost of a key press: ~0.3 ms (negligible). Scheduling lead before: 10-20 ms (removed).
+- AudioContext is already created and `running` when the roll opens (the tap on the tab is the gesture), so the first key is not delayed by context creation.
+- **Root cause of perceptible delay**: `AC()` creates the context with `latencyHint` = 0.25 s in the default mode (the "max" mode of the existing 🛡 ثبات الصوت setting); `fast` = 'interactive', `stable` = 'playback'. In the emulator `baseLatency` was 0.186 s. On the phone, the real output latency can only be read from the existing audio-diagnostics panel (baseLatency/outputLatency).
+- **Technical conflict (decision needed, not implemented)**: lowering the hint for everyone risks crackling on the OPPO and conflicts with the "stability before speed" rule. Options: (A) test the existing `fast` mode on the phone and read the diagnostics; (B) after your approval, make `fast` the default only if the phone shows no underruns; (C) a separate low-latency context only for key preview — rejected for now because it would bypass the mixer/FX routing.
+
+## Tests actually run (headless Chromium 360x802, touch emulation — NOT the phone)
+Pattern row present in roll; create pattern from the roll; notes/instrument independent between patterns 1 and 2 and restored on return; empty pattern while roll is open does not throw; ▶ preview with empty Playlist schedules notes; key-press lead measured = 0 on both the hold path and the fallback path; 0 page errors; JS syntax OK; Phase 1 and Phase 2 regression tests re-run OK.
+## NOT tested
+Real touch feel / latency on the OPPO A5 Pro 4G; the preview with several simultaneous patterns' melodies (only the selected one plays by design); drums audio inside the roll preview; dragging notes after switching patterns by hand; saving and reopening a project with melodies in several patterns through the real save dialog (Phase 7).
+## Known issues / limits
+- The pattern row uses ~45 px of roll height (collapse the toolbar with the handle if needed).
+- The Playlist plays only the selected pattern's melody; multi-pattern melody playback in the Playlist belongs to Phase 5.
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: ROADMAP PHASE 2 — unified pattern manager)
+
+Backup: `index.backup_before_phase2.html` (= Phase 1 result). Phases 3-8 NOT started.
+
+## What changed (index.html only)
+- **Data (additive, old projects load unchanged)**: `PAT.bank` (drum rows per pattern, existing) + new parallel arrays `PAT.mels` (piano melody per pattern), `PAT.nm` (custom name or null = auto "Pattern N"), `PAT.col` (color or null = default palette). The global `melody` stays the LIVE copy of the selected pattern; `UP.flush()` copies it into `PAT.mels[PAT.pi]` before project save, undo snapshot and pattern switch; `UP.afterLoad()` runs after load. Old projects: arrays are created on first use, current melody goes to the selected pattern.
+- **Limit 10** (was 8, letters A-H). Pattern 1 exists at start and is selected. `＋` creates an empty pattern and selects it. Names auto-number by position; `PLET[i]` is now a Proxy returning the pattern name (menus and Playlist blocks show it).
+- **Manager** (new `<script id="patMgr">` at end of body): the Patterns button opens a sheet with the list (color dot, name, number; tap = select) and New / Rename / Clone / Delete (tap twice) / Move Up / Move Down / Color. Compact bar in the Drums window: ‹ ● Name 1/3 › ＋ (tap the name to open the sheet).
+- **Delete** removes that pattern's blocks from the Playlist and renumbers the rest; **Move** and **Clone** keep Playlist references correct (`PAT.pn`, `PAT.pch` remapped). Clone appends at the end.
+- **Colors**: Playlist pattern blocks use the pattern color.
+- **Item 10**: the drum grid no longer auto-places the pattern in the Playlist (two auto-add spots disabled).
+
+## Tests (headless Chromium, not the phone)
+Add/prev/next keep drums and melody separate per pattern; rename/clone/color/move/delete with Playlist remap OK; max 10 enforced and arrays stay in sync; old-format PAT upgrades; saved JSON contains mels/nm/col; 0 page errors; syntax OK.
+
+## Known limits (by design, later phases)
+- Only the selected pattern's melody is played by the Playlist/Piano Roll until Phases 3 and 5. Prev/next inside Piano Roll = Phase 3.
+- Not tested on the phone; full save/reopen cycle through the real project dialog is for Phase 7.
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: ROADMAP PHASE 1 — basic review, UI renames, mixer levels/size, bottom buttons, mobile-only)
+
+Backup: `index.backup_before_phase1.html` (= file before this phase, byte-identical). To roll back, use it as index.html.
+Scope: Phase 1 only (Roadmap items 1-8). No audio engine / Auto-Tune / PSOLA / EQ / dynamics / routing / FX change. Phase 2 (unified pattern system) NOT started.
+
+## What changed (index.html only)
+1. **Review (item 1)**: located every spot touched by the items below before editing (lane heads line ~568, `CHD`/`ST` defaults, `stripHtml`, `FH/FHT`, `ch.n` uses, bottom `#tabs`, `#pcBtn`/`applyLayout`, Punch-in button in the `udWrap` IIFE).
+2. **Playlist lanes (item 2)**: head label `'Insert '+(i+1)` -> `'Track '+(i+1)` (the Backing lane label is unchanged).
+3. **Mixer channel names (item 3)**: new helper `chName(c)` = `'Insert '+(index+1)` (next to `let sel`). Used for display only: filter-panel header (`#mpanel .ph`), add-filter menu title, filter popup title, Auto-Tune/preset toasts, the routing option list (`'مسار N'` -> `Insert N` in clip/pattern/melody routing choosers and their toasts, now `to Insert N`). Stored `ch.n` values (Arabic role names) are NOT changed, so old projects load exactly as before. Mixer strips themselves still show the colored numbers 1..N and `Master`.
+4. **0 dB (item 4)**: default fader of kick/snare/hat/perc/mel changed from .85/.85/.8/.85/.85 (-4.8/-4.8/-8.0 dB) to .923 = 0.0 dB (voice and new voice lanes and Master were already .923). Applies to NEW projects / new channels / "new project" reset (`c.p=c.d`). Saved projects keep their stored levels (nothing is rewritten on load). Routing/FX untouched.
+5. **Shorter strips (item 5)**: fader height `FHT` 176 -> 157 px and master `FH` 142 -> 123 px (-19 px ~ 5 mm on both; they stay bottom-aligned; cap/meter math reads the same constants). Colored number bar and `Master` bar sit 19 px higher.
+6. **Bottom buttons (item 6)**: tab labels `الكلمات` -> `Lyrics`, `الميكسر` -> `Mixer`, `بيانو رول` -> `Piano Roll` (Drums / Playlist already English). Window titles inside the windows are still Arabic (not requested).
+7. **Icons (item 7)**: the scissors button (Punch-in, `#punB`) became the **Patterns** button `#patBtn` (grid-plus icon, same slot and size). The blue monitor button (`#pcBtn`) is hidden for good (`#pcBtn#pcBtn#pcBtn{display:none!important}` in `<style id="mobOnly">`). The Patterns button is a PLACEHOLDER: it only shows a toast until Phase 2 builds the manager. Punch-in has no button now (`PUNCH` stays false; its code is intact, same status as other buttonless features).
+8. **Mobile-only (item 8)**: `applyLayout` now always uses the portrait layout (`land=false, pc=false, rotated=false`), the PC toggle `onclick` was removed; the PC/rotated CSS and code stay in the file as dead code (nothing deleted). Manifest link, `sw.js` registration and the install button are untouched.
+
+## Tests (headless Chromium 360x802 touch emulation — NOT the phone)
+- Lane heads: Track 1..10. Tabs: Drums, Lyrics, Playlist, Mixer, Piano Roll. `#pcBtn` display none, `#punB` gone, `#patBtn` present and its tap shows the placeholder toast.
+- `ST` after New Project: every channel p=d=.923, Master .923; mixer boxes all `0.0`; filter panel header `Insert 1`.
+- Mixer: master fader 123 px, others 157 px; color bars + `Master` visible inside the window (bar bottom 538 vs window bottom 604 at 360x802).
+- Landscape resize (800x360): body stays `por`. Manifest link present, `serviceWorker` available.
+- JS syntax of all 18 script blocks: 0 errors; 0 page errors.
+
+## NOT tested (needs the real phone)
+Fit of the shorter strips and the bars on OPPO A5 Pro 4G; PWA install/offline after the change (needs the hosted `sw.js` / `manifest.webmanifest`, which were not part of the files); landscape use on the phone (portrait layout is forced; set `"orientation":"portrait"` in `manifest.webmanifest` if you want the installed app locked); loudness: new defaults put drums/hat/perc/mel up to +8 dB hotter than before into the master limiter, so check for clipping/pumping.
+
+---
+
+# AS.studio — PROJECT_STATE (update entry: Piano Roll header icons)
+
+Backup: `index.backup_before_rollicons.html`. One line changed (openRoll header, line ~1277): the three header buttons (undo ↶, redo ↷, maximize ↕) are now the same small size (28x26px, padding 0, `flex:none`; before 33/33/38px wide), and the grip container got `min-width:0` so it shrinks first instead of pushing the third button out of the window. Nothing else touched; function unchanged.
+- Tested at 360px and 320px, also with the title forced 40px wider (simulating a wider phone font): all three icons fully inside the window (before: third icon clipped by 25-63px). Maximize toggles (449 -> 534 -> 449), undo/redo still forward to `uBtn`/`rBtn`, no JS errors.
+- Not verified on the real phone.
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: idle loops, mixer meter taps, time counter)
 
 Backup: `index.backup_before_loops.html` (= file before this change). Changed line ranges vs backup (7 spots, all approved): `buildMixer` tap + end (629, 632-635), `meterLoop` (837-841) + its observer (843), `plLoop` (977-985), `tick` in the loop-button IIFE (1887). `#fwSys`, `#fwCore`, `#dsp`, `#asEQ`, `#asPerf`, `#asCal`, `#asMp3`, `#asExp`, `#auUI` are byte-identical. No audio engine / Auto-Tune / EQ / recording / export / sample-rate / window-system change.

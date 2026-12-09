@@ -1,3 +1,59 @@
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md + the Roadmap. Do not redo Phases 1-2. Current phase = **Phase 3 (Piano Roll), about 85%, NOT closed**. Backups: index.backup_before_phase1/2/3.html.
+
+## Decisions already taken (do not reopen)
+- Phase 1: Playlist lanes `Track N`; mixer channels `Insert N` (display only); defaults/Master 0 dB; strips -19 px; tabs Drums/Lyrics/Playlist/Mixer/Piano Roll; scissors+monitor replaced by Patterns button; mobile-only layout.
+- Phase 2: max 10 patterns; data = `PAT.bank` + `PAT.mels` + `PAT.nm` + `PAT.col`; `melody` is the live copy of the selected pattern; nothing auto-added to the Playlist; delete removes the pattern's Playlist blocks; clone appends at the end.
+- Phase 3: no change to `latencyHint` yet (see below). Live key preview lead removed.
+
+## What the new chat must do FIRST
+1. Ask the user to test on the phone: key-press feel in the roll in the default mode, then with 🛡 mode = "fast" (and read baseLatency/outputLatency in the diagnostics), and say whether crackling appears.
+2. According to the answer, implement option (B) from PROJECT_STATE (default mode change) or leave as is, then re-test.
+3. Test on the phone: pattern row in the roll, switching patterns with notes, preview ▶ with an empty Playlist.
+4. Only then declare Phase 3 closed, then start Phase 4 (Drums) after approval.
+
+## Remaining order
+Phase 3 close-out -> 4 Drums -> 5 Playlist+patterns -> 6 loop-restart delay -> 7 integration/saving/old projects -> 8 performance on OPPO A5 Pro 4G + final report.
+
+## Pending from before (unchanged)
+Presets (راب/بوب/شرقي) location; "play beat while recording" + sync slider; Automation button; Punch-in has no button since Phase 1 (code intact).
+Do not change Auto-Tune / PSOLA / EQ / dynamics / sample rate without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+## Last session: ROADMAP PHASE 2 done. Next = Phase 3 (Piano Roll) after your approval. Backup: `index.backup_before_phase2.html`.
+- Patterns: up to 10, each with drums + melody + name + color, managed from the top Patterns button and the compact bar in Drums; nothing is added to the Playlist automatically. Details in PROJECT_STATE.
+- Check on the phone: create/rename/clone/move/delete patterns, switch and confirm each keeps its own drums and notes, colors on Playlist blocks, save and reopen a project, open an old project.
+- Remember: Playlist plays only the selected pattern's melody until Phases 3/5.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat. Backup before this phase: `index.backup_before_phase1.html`. Roadmap: AS.studio – Development Roadmap (attach it too; one phase per session).
+
+## Last session: ROADMAP PHASE 1 done (items 1-8). Next = Phase 2 (unified pattern system) after your approval.
+- Playlist heads are now `Track N`; Mixer channels are called `Insert N` (display only, shown in the filter panel/menus/toasts); all default faders and Master = 0.0 dB (new projects only); mixer strips 19 px (~5 mm) shorter; bottom tabs `Drums / Lyrics / Playlist / Mixer / Piano Roll`; scissors + monitor icons removed and replaced by one Patterns button (placeholder toast until Phase 2); PC/rotated layout disabled, mobile PWA only (manifest, sw.js, install button untouched). Details/tests in PROJECT_STATE.
+- Assumptions made without asking: (1) "Insert" naming for the mixer applies to channel labels, not to the number boxes under the strips (they keep the colored numbers + Master); (2) 5 mm = 19 px on both track and master faders; (3) 0 dB applies to defaults, saved projects keep their levels; (4) the Patterns button only shows a placeholder message in Phase 1; (5) Punch-in lost its button with the scissors (feature code intact).
+- Please check on the phone: (1) strips + colored numbers + Master fully visible in the Mixer, (2) names look right in Playlist/Mixer, (3) Patterns button position/size at the top row, (4) install as PWA and open once offline, (5) new project loudness with all faders at 0 dB (clipping?).
+- Pending from before (unchanged): where to put Presets (راب/بوب/شرقي), "play beat while recording" + sync slider, Automation button, Punch-in button.
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
+## Last session: Piano Roll header icons
+- The 3 header icons (undo, redo, maximize) are smaller and equal in size; the grip bar shrinks first so the third icon is never cut off. Backup: `index.backup_before_rollicons.html`. Please check on the phone that all three show fully and are still easy to tap.
+- Earlier items still open: autosave deferral, Undo JSON polling, playlist mask, Presets / "play beat while recording" / sync slider / Automation buttons (all need approval).
+
+---
+
 # AS.studio — SESSION_HANDOFF (update entry)
 
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
