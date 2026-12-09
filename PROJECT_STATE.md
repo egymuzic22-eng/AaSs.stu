@@ -1,3 +1,16 @@
+# AS.studio — PROJECT_STATE (update entry: idle loops, mixer meter taps, time counter)
+
+Backup: `index.backup_before_loops.html` (= file before this change). Changed line ranges vs backup (7 spots, all approved): `buildMixer` tap + end (629, 632-635), `meterLoop` (837-841) + its observer (843), `plLoop` (977-985), `tick` in the loop-button IIFE (1887). `#fwSys`, `#fwCore`, `#dsp`, `#asEQ`, `#asPerf`, `#asCal`, `#asMp3`, `#asExp`, `#auUI` are byte-identical. No audio engine / Auto-Tune / EQ / recording / export / sample-rate / window-system change.
+- **Mixer meter taps**: the per-channel splitter + 2 analysers (14 analysers total) are now connected ONLY while `#w-mix` is open. New `mixOpen()` / `mixTaps(M,on)` (next to `buildMixer`): only the side edges `pn|mg -> splitter -> analysers` are connected/disconnected; the audio path is never touched. `buildMixer` stores `M.taps` / `M.tapOn`, and applies the current window state at the end (so a mixer rebuilt by `projAfter`/`syncLanes` gets the right state). A `MutationObserver` on `#w-mix[hidden]` switches the taps and wakes `meterLoop`, so any code path that shows/hides the mixer is covered.
+- **Loops (idle mode)**: `meterLoop` stops when the mixer is closed (woken by the observer). `plLoop` runs per frame while playing/recording or within 1.5 s of any input event (`pointerdown/move/up, touchstart/move, wheel, keydown, click, input` in capture phase, passive); otherwise it polls every 120 ms (`plNext`, `plLoop.wake`). The `tick` loop (loop button / auto-restart / loop-end) runs per frame while `beatOn||cur||busy||was`, otherwise polls every 100 ms. Idle rAF went from 180/s to 0/s.
+- **Time counter**: `setTbT(v)` writes `#tbTime` only when the text differs (60 -> ~6 DOM writes/s while playing).
+- **atst / atviz duplicate IDs**: NOT a real conflict, no change. The second copy lives in the old `paramsHtml` atune branch that is unreachable (`paramsHtml` returns `auHtml(s)` first). Only one fx popup (`openSl`) is rendered at a time; verified 1 `#atst` + 1 `#atviz` even with two Auto-Tune slots. Left as is (nothing deleted).
+- Not done on purpose (not approved): autosave deferral, Undo `JSON.stringify` polling, playlist mask, empty `catch` blocks, `mLoop` / `kLoop` / Piano Roll loops.
+- Tests (headless Chromium 360x802, old vs new side by side): output level with a 440 Hz tone through the voice channel identical with the mixer closed/open (RMS 0.1934/0.1939/0.1934 in both builds); meter heights identical; loop-restart / stop-at-end timeline identical for loop on/off; playhead and `tbTime` follow the audio clock (lag <= 0.04 s); programmatic seek while idle updates within 120 ms; recording + playback + Piano Roll + Playlist + window geometry unchanged; 200+ controls clicked, 0 JS errors; no duplicate loop chains after repeated play/stop/mixer cycles (60 fps per active loop, 0 idle).
+- NOT verified (needs the phone): real CPU/battery saving, and whether anything feels different on touch (playhead drag, zoom) on OPPO A5 Pro 4G.
+
+---
+
 # AS.studio — PROJECT_STATE (update entry: windows 1mm smaller + playlist dim/blur + drag handle removed)
 
 Backup: `index.backup_before_fwtune.html` (= file before this change). Edits only inside `#fwSys` / `#fwCore`. No audio / Auto-Tune / EQ / recording / layout-structure change.

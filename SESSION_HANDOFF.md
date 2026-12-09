@@ -2,6 +2,19 @@
 
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
 
+## Last session: idle loops + mixer meter taps + time counter (approved items 2, 3, 5 only)
+- Backup: `index.backup_before_loops.html`. Details in PROJECT_STATE. Mixer analysers are connected only while the Mixer window is open; `meterLoop`, `plLoop` and the loop-button `tick` sleep when nothing needs updating; `#tbTime` is written only when its text changes. atst/atviz: no real conflict (the second copy is unreachable code), nothing changed.
+- Please check on the phone: (1) mixer meters move when the mixer is open and playing, (2) playhead/time follow playback and recording smoothly, (3) dragging the playhead / zooming still feels the same, (4) loop button still restarts/stops at the end, (5) play/record are as smooth or smoother.
+- If anything feels laggy: the idle poll is 120 ms (`plNext`) and the wake window is 1.5 s (`plLoop.hot`); both are one-line changes.
+- NOT approved and still open: autosave deferral during playback, Undo JSON polling, playlist mask, Presets / "play beat while recording" / sync slider / Automation buttons.
+- Do not change Auto-Tune / PSOLA / EQ / dynamics, sample rate or latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (update entry)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md in a new chat.
+
 ## Last session: windows 1mm smaller, playlist dim/blur, drag handle removed
 - All floating windows are 1mm smaller on every side; a very light dark tint + 1.2px blur covers the playlist (below the logo, above the dock) while a window is open; the bottom drag handle was removed (title-bar maximize button stays). Backup: `index.backup_before_fwtune.html`. Details in PROJECT_STATE.
 - Please check on the phone: (1) the 1mm gap looks right on all windows, (2) the dim/blur is barely noticeable as requested, (3) playback stays smooth with a window open (if not, remove the blur in `#fwDim`), (4) Piano Roll and Mixer still behave.
