@@ -1,3 +1,61 @@
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — updated after Final polish round; build is ready for the final phone test)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md. Backups: index.backup_before_phase1..8.html (phase7 = Phase 6 result, phase8 = Phase 7 result). Status: **all 8 roadmap phases are implemented in code; the user will test on the OPPO A5 Pro 4G at the end, then ask for fixes.** Details and numbers in PROJECT_STATE (Phase 7, Phase 8, FINAL REPORT).
+## What changed in 7+8
+- Phase 7: fixed stale imported/replaced-sample cache across projects (`nv()` global version); `projOpen` validates first, tolerates missing pat/st/clips/srcs/form, never half-opens; round trip, page reload, old pre-Phase-2 records, overlapping-block records and WAV export of long patterns with imported sounds all verified headless.
+- Phase 8: `drawPL` pattern-block drawing batched (7-14x faster); autosave skipped while playing/recording (pagehide/hidden still force it).
+## Final polish round (done, desktop-tested only)
+New Project now clears pm/mm/lm; playing from the middle of a block/melody repetition now plays the rest of the current repetition (incl. notes already sounding, re-attacked); block preview repeats drums. Backup: index.backup_before_final_polish.html. Details/numbers in PROJECT_STATE (FINAL POLISH ROUND) and FINAL_REPORT.md. No new phase is planned.
+## Phone checklist (in this order)
+00. Seek/play from the middle of a block that has a long melody (stopped and while playing): the held notes and the rest of the repetition sound right, nothing doubled. New Project after muting a track: nothing stays muted.
+0. Melody per block: project with 2-3 patterns that have different melodies, place them in the Playlist: does each block play its own melody, same in playback and exported WAV? Open an OLD project: sounds exactly as before? Patterns sheet button switches modes?
+1. Phase 6: loop a short project: gap at restart? Loop button off = stops at the end? Stop right at the end.
+2. Phase 5: long drum pattern in the Playlist: long-press any bar and drag; double-tap on a later bar; box-select; clone/paste/overlap refusal; `⧉ نسخ بالسحب`; rename from the block menu.
+3. Phase 4: draw / long-press paint / pan, import a sample with ＋, double-tap name menu, resolution, reorder.
+4. Phase 7: save a project with imported sounds + several patterns, close the app completely, reopen it, open the project: same sounds/patterns? Open a project saved by an OLD version. Export WAV (and MP3 once online) of a project with imported sounds.
+5. Phase 8: Playlist with many blocks: scrolling/zoom smooth? Does the pattern preview in blocks still look right zoomed far out (slight anti-aliasing change)? Any crackle while the app autosaves (it now waits until you stop)?
+6. Phase 3 latency answer (key feel default vs 🛡 fast) still open.
+## Decisions pending (ask the user, do not decide alone)
+- (RESOLVED) Melody per Playlist block is implemented with flag `PAT.mb` (old projects stay in old mode until the user presses `🎼 لحن كل بلوك` in the Patterns sheet). Open for your decision: reset mute flags (pm/mm/lm) in New Project (pre-existing leak); partial-repetition start; see ADDENDUM in PROJECT_STATE.
+- Drums start 0.1 s after the audio with beatMix (unchanged, pre-existing).
+- Where Presets (راب/بوب/شرقي), "play beat while recording"/sync slider and Automation should be reopened from.
+Do not touch Auto-Tune/PSOLA/EQ/dynamics/sample rate/latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — updated after Phases 5+6)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md. Backups: index.backup_before_phase1..5.html. Status: Phase 4 closed in code; **Phases 5 and 6 implemented, user will test everything on the phone at the end**, then fixes.
+## Phone checklist (in this order)
+1. Phase 6: loop a short project (drums/clips): is there still a gap at the restart? Loop button off = stops at the end? Press Stop right at the end.
+2. Phase 5: long drum pattern (several bars) in the Playlist: long-press any bar of it and drag; double-tap on a later bar; box-select; clone/paste/overlap refusal; `⧉ نسخ بالسحب`; rename from the block menu.
+3. Phase 4 (never tested): draw/long-press paint/pan, import sample with ＋, double-tap name menu, resolution, reorder, save and reopen.
+4. Phase 3 latency answer (key feel default vs 🛡 fast) still open.
+## Decisions: blocks cannot overlap (one per time position); drag-copy is armed from the block menu (assumption); drums start 0.1 s after audio with beatMix (unchanged).
+## Next: fix what fails -> Phase 7 (integration/saving/old projects, export with custom sounds) -> Phase 8.
+Do not touch Auto-Tune/PSOLA/EQ/dynamics/sample rate/latencyHint without approval.
+
+---
+
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — updated after Phase 4)
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md + Roadmap. Backups: index.backup_before_phase1/2/3/4.html. Device: OPPO A5 Pro 4G = Snapdragon 6s 4G Gen1, 8 GB RAM, Android 15 / ColorOS 15.
+Status: Phases 1-2 done; Phase 3 closed in code; **Phase 4 implemented but not closed (needs phone test)**.
+
+## Do first in the new chat
+1. Ask for the phone test of Phase 4: draw (tap, long-press drag, pan, +4 bars), import a sample with `＋`, double-tap name menu, resolution, reorder, Drums ▶ with an empty Playlist, save and reopen the project.
+2. Ask the Phase 3 latency answer (key feel in default vs 🛡 fast) and decide about `latencyHint`.
+3. Fix whatever fails, then close Phase 4, then start Phase 5 only after approval.
+
+## Decisions taken (do not reopen)
+Phase 1-3 as in earlier entries. Phase 4: pattern length is derived from the last drawn bar; built-in sounds cannot be deleted; sound names shown without extension; resolution options 1/2/4/8/16 per sound; preview of the selected pattern with an empty Playlist only from the Drums/Piano Roll ▶ buttons; imported sounds go to the `perc` channel, max 8 s.
+
+## Remaining order
+4 close-out -> 5 Playlist+patterns (long-block selection/move/delete, paste, drag-copy, names) -> 6 loop-restart delay -> 7 integration/saving/old projects (include export with custom sounds) -> 8 performance on OPPO + final report.
+Pending from before: Presets location; "play beat while recording" + sync slider; Automation button; Punch-in has no button. Do not touch Auto-Tune/PSOLA/EQ/dynamics/sample rate without approval.
+
+---
+
 # AS.studio — SESSION_HANDOFF (READ THIS FIRST)
 
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md + the Roadmap. Do not redo Phases 1-2. Current phase = **Phase 3 (Piano Roll), about 85%, NOT closed**. Backups: index.backup_before_phase1/2/3.html.

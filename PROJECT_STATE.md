@@ -1,3 +1,181 @@
+# AS.studio — PROJECT_STATE (CURRENT STATUS: FINAL POLISH ROUND DONE — stable build ready for the final phone test · Roadmap Phases 1-8 ALL IMPLEMENTED IN CODE + Playlist melody-per-block addendum DONE and tested on desktop · Phases 4-8 NOT tested on the phone — user will test everything at the end and ask for fixes)
+
+Phase order: 1-3 done · 4 closed in code · 5 Playlist+patterns DONE in code · 6 loop-restart delay DONE in code · **7 integration/saving/old projects DONE in code** · **8 performance + final report DONE in code (measured headless, not on the phone)**.
+
+# FINAL POLISH ROUND (after closing Phases 1-8) — DONE in code, tested on desktop only
+No new phase was started. Backup: `index.backup_before_final_polish.html` (= result of the melody-per-block addendum). All earlier backups kept (phase1..8, blockmel).
+## Changes (index.html) and why
+1. **projNew resets mute flags** (`PAT.pm=false; PAT.mm=false; PAT.lm=[]`). Cause: `projNew` rebuilt patterns/blocks/mixer but never touched these three flags, so mutes of the previous project leaked into the new one (also true in the Phase-7 backup). Safe because it runs only inside New Project: `projOpen` replaces the whole `PAT` from the record, so saved projects keep their own mutes, and old records without the flags still open unmuted. Save format unchanged.
+2. **Start from the middle of a block / melody repetition** (`mbPartial`, called once from `startBeat` when the start step k>0). Cause: the per-block melody is scheduled by `mbStep` only on the first bar of each repetition, so after a mid-start the rest of the current repetition was never scheduled. Now, once at start, it schedules (a) notes of the current repetition that start at/after the start point at their exact time, (b) notes already sounding at the start point from the start point with the remaining length (they are re-attacked, not resumed mid-waveform). It does nothing when the start is exactly on a repetition start (then `mbStep` handles it) so notes can never be doubled; it respects lane mute, melody mute, gaps between blocks and block end. Export always starts at 0 and is untouched, so export == playback-from-0 still holds.
+3. **Block preview repeats the drums** in blocks longer than their drums (`st[s%DL]` in `drawPL`). Chosen because it is a one-expression change inside the existing loop. Blocks not longer than their drums are byte-identical to the previous build; the long block's first bar is unchanged and later bars gained the repeated cells. Redraw time unchanged (24/29/41 ms at 4x throttle). The melody is still not drawn in the preview (needs new drawing code: not done on purpose).
+## Test results (desktop headless Chromium, final build)
+t7a 3/3 · t7b 16/16 · t7c 10/10 · t7d 6/6 · t8a 4/4 · t8h 6/6 · t9a 6/6 · t9b 8/8 · t9c 4/4 · t9d 10/10 · t9i 2/2 · **t10a 23/23** (projNew reset, saved/old project mutes, 7 start points: 0 s, 0.5, 0.75 held note, 1.25, 2.0 exact repetition start, 2.5, 3.2; no duplicated notes at any; gap between blocks; lane mute; melody mute; export = full list) · **t10b 4/4** (preview). JS syntax 20/20 blocks; 0 page errors in all runs.
+Performance (4x CPU throttle, same stress project as Phase 8): open 1.08 s, save 0.69 s (Phase 8: 1.1 / 0.8); playStep 74 us (70); Playlist redraw 21-43 ms (60 blocks) — no regression.
+## Still open / left on purpose
+- Melody preview inside blocks (not drawn). Needs new drawing code; not a functional problem.
+- A mid-start re-attacks held notes (new note with the remaining length); resuming mid-waveform is not possible with the current instrument code.
+- Mid-start still snaps to the next 1/16 step (same grid the drums use; pre-existing).
+- A melody note that is longer than its melody's own length and spills into the NEXT repetition is not re-sounded when starting inside that next repetition (rare).
+- Anti-aliasing of drum cells in blocks differs slightly from before Phase 8 (intentional).
+- Legacy projects need one press of the new button to use per-block melody (intentional).
+## NEEDS the real OPPO A5 Pro 4G (nothing below is tested on the phone)
+Playing from the middle of a block by tapping the ruler/seeking while stopped and while playing (feel + no double notes by ear); per-block melody sound on 2-3 patterns; an old project sounds as before; New Project after muting something; block preview zoomed in/out; Playlist smoothness; autosave not interrupting playback; Phase 4-8 checklists in SESSION_HANDOFF. The Chromium results are NOT a phone test.
+
+# ADDENDUM TO PHASE 7 — Playlist melody per block (approved by the user) — DONE in code, tested headless
+Backup: `index.backup_before_blockmel.html` (= Phase 7+8 result before this change). Earlier backups (phase1..8) all kept.
+## What changed (index.html)
+- Each Playlist block now plays the melody of ITS OWN pattern (not the selected one), looped inside the block. Same code (`playStep` -> `mbStep`) is used by live playback AND WAV export, so both give the same notes at the same times.
+- Block length = max(drum length, melody length when the pattern has notes) (`plen`, also used by `UP.bars`/`blockFor`). Drums loop inside a longer block. A pattern with no notes adds no length.
+- Compatibility: flag `PAT.mb`. Projects opened WITHOUT the flag (everything saved by builds up to Phase 8) get `mb=0` = exact old behaviour (selected pattern's melody looped over the whole song). Projects created/saved by this build carry `mb=1` (`projNew` sets it; `projSave` stores 1 if the flag was never set, so a project built in a fresh session does not flip to legacy on reopen). Nothing in old projects is deleted or rebuilt: only the flag is added.
+- Migration/switch: Patterns sheet -> button `🎼 لحن كل بلوك: ON / OFF (مشروع قديم)`. Toggling changes only `PAT.mb` (verified: bank, mels, blocks, lanes identical before/after), is undoable, and stops playback.
+- Without blocks (preview) and with `mb=0` the old global melody path is used unchanged (`melSt`/`melPump` only skipped when `mbOn()`).
+- Mutes: lane mute silences the block's melody too; `PAT.mm` silences all block melodies; drum mute (`PAT.pm`) does not silence melody (as before).
+## Tests (desktop headless Chromium)
+- t9a: 2 patterns with different melodies, blocks repeated (0,1,3,4): export and live playback produce the same 8 notes at the expected times, although pattern 1 is not the selected one.
+- t9d: melody shorter than drums (loops), melody longer than drums (block grows, drums loop), lane mute, melody mute, drum mute, empty-melody pattern, no-blocks preview: playback == export in all cases.
+- t9b: overlap (later start wins) + repeat; toggle ON/OFF/ON leaves data identical; old-format project opens in legacy mode with the SAME melody events and block lengths as the previous build.
+- t9c (the 0.25% question): see below. t9i: project built in a fresh session keeps `mb=1` after save+reopen.
+## The 0.25% render difference — resolved
+The earlier 0.25% came from comparing two renders with a sparse checksum while the drum noise generator (`Math.random`) differs on every render. Evidence: (1) two renders of the SAME old build differ by 0.022% (sum|x|), of the same new build 0.014%; old-vs-new 0.002% — i.e. smaller than the noise between two renders of one build. (2) With `Math.random` seeded identically, old build vs new build on the same legacy project: max sample difference 2.4e-7 (relative RMS 6e-8), exactly the float32 noise floor measured between two seeded renders of the SAME build (2.4e-7 .. 3.0e-7). Length identical (220500 samples). Conclusion: no change in the audio engine for legacy projects.
+## Final review results (final build, all on desktop)
+t7a 3/3, t7b 16/16, t7c 10/10, t7d 6/6, t8a 4/4, t8h 6/6, t9a 6/6, t9b 8/8, t9c 4/4, t9d 10/10, t9i 2/2; JS syntax of all 20 script blocks OK; 0 page errors in every run. Perf (4x CPU throttle, 60 dense blocks): Playlist redraw 21 / 43 / 42 ms (zoom out / mid / in) vs 300 / 163 / 227 ms before Phase 8.
+## Known limits / open problems (NOT fixed — need your decision)
+1. (FIXED in Final polish) **Medium-low, pre-existing**: New Project did not reset the mute flags `PAT.pm / PAT.mm / PAT.lm` (verified in the Phase-7 backup too). A muted drum/melody/lane stays muted in the next new project. Proposed fix: reset the three flags in `projNew`.
+2. (FIXED in Final polish) Low: if playback started from the middle of a melody repetition inside a block, the notes of that repetition that lie before the start point are not played (they play from the next repetition). Proposed: schedule the partial repetition on start.
+3. (drums repeat FIXED in Final polish; melody preview still not drawn) Cosmetic: in the Playlist a block longer than its drums showed the drums once and there is no melody preview in the block.
+4. Cosmetic (Phase 8): anti-aliasing of drum cells inside blocks differs slightly from before (<=1.3% of pixels, more visible zoomed far out).
+5. Legacy projects (all saved before this build) stay in the OLD melody mode until you press the new button once; this is intentional.
+6. Test scripts that call `stopP()` directly bypass the loop's `uStop` flag and the loop restarts playback; the real Stop button (`pStop`) is fine. Not an app bug.
+## Still needs the phone (not testable here)
+Real listening check of per-block melody on a project with 2-3 patterns; old project opens and sounds exactly as before; toggle button feel; Playlist smoothness with many blocks; autosave not interrupting playback; everything in the Phase 4-8 checklists of SESSION_HANDOFF.
+
+# PHASE 7 (integration / saving / old projects) — update entry
+Backup: `index.backup_before_phase7.html` (= Phase 6 result).
+## Found and fixed
+1. **Stale-sample bug (real, reproduced)**: the per-context AudioBuffer cache (`BC`, key + version `v`) used `v` that restarted at 1 on every `unpack` / first `store` after New Project. Opening project B after project A in the same session could play A's replaced/imported sample (test: A=0.25, B=0.75, old build played 0.25 for B). Fix: one global ever-increasing counter `nv()` used by `store` and `unpack`.
+2. **projOpen hardened**: `pat` / `st` are parsed and validated BEFORE anything is touched (a corrupt record now shows a toast and changes nothing). Missing `pat`, `st`, `clips`, `srcs`, `form` no longer throw: defaults are used (missing `st` = mixer reset like New Project; clips whose source is missing are skipped). The whole apply step is in try/catch: on an unexpected error the mixer/UI is rebuilt and a toast says "اتفتح ناقص". Before this, a record without `pat` or `st` threw and left the app half-opened.
+## Verified, no change needed (headless Chromium)
+- Save -> New Project -> Open round trip, AND save -> real page reload -> open (IndexedDB): PAT JSON identical (3 patterns, 3-bar pattern, names, colors, blocks, lanes, sound resolution/replacement), per-pattern melodies, custom + replaced sound audio (sample rate, channels, length, sample values), clips, BPM, mixer state, selected pattern; custom sample plays with its saved audio after reopening.
+- Old records: pre-Phase-2 format (rows + on + pn only, no bank/mels/nm/col/cs/sm/ord, no csb, no takes): opens, rows go to pattern 1, old single melody lands in the selected pattern. Old project with overlapping blocks opens; later start still wins (documented behaviour).
+- Export (`mix()`, WAV path): 3-bar pattern with an imported sample at bar 0 / bar 1 / bar 2: clicks at 0.109 / 2.609 / 5.109 s (expected 0.100 + n*2.5 s; constant +9 ms = processing/limiter, identical for every click), export length = full block length (6 s). Export uses the same `playStep` as playback, so multi-bar patterns and imported sounds are rendered.
+## NOT changed on purpose (decision pending — see handoff)
+- **Melody in the Playlist** (was: selected pattern's melody looped over the whole song): RESOLVED later in the addendum above with a compatibility flag, after the user's approval.
+## NOT tested
+Real phone; real file-chooser import + save + reopen on the phone; MP3/Stems/WebM export with custom sounds (WAV path only); undo/redo across a project open (history is reset on open, as before).
+
+# PHASE 8 (performance + final report) — update entry
+Backup: `index.backup_before_phase8.html` (= Phase 7 result).
+## Measured first (headless Chromium, CPU throttled 4x to imitate a weaker phone; stress = 10 patterns x 16 bars dense, 12 imported sounds x 8 s stereo, 60-120 playlist blocks)
+- JSON.stringify(PAT) 1 ms (124 KB); `autoSig` 10 ms; `playStep` ~70 us per step with 19 rows (~17 us unthrottled); drum canvas pan frame 54 ms avg (~13 ms unthrottled); samples 32 MB Float32 in `CSB` (+ one AudioBuffer copy per context).
+- **Hot spot found: `drawPL`** (Playlist canvas): one `fill()` + `fillStyle` + `globalAlpha` per drum step per block. Profile: `fill` = 581 ms of 3 redraws.
+## Changes (index.html)
+1. **`drawPL` batching** (pattern blocks only): steps of one row are added to ONE path per alpha (normal / accent) and filled once (`roundRect` when available, `rect` otherwise); `RWX()` computed once per redraw instead of once per block. Same positions, sizes, colors and alphas. Redraw time (60 dense blocks, 4x throttle): zoom-out 333 -> 23 ms, mid 166 -> 31 ms, zoom-in 283 -> 43 ms. Pixel comparison old vs new (5 blocks, 3 zooms): same canvas size; 0.3% / 0.8% / 1.3% of pixels differ, max channel difference 13 / 26 / 51 (of 255) — only anti-aliasing of touching cells (more visible only when zoomed far out).
+2. **Autosave deferral**: `autoNow(force)` does nothing while audio is playing/recording (`cur||beatOn||rec`), so the structured-clone of clips/samples into IndexedDB cannot glitch playback. `pagehide` and `visibilitychange(hidden)` still force a save. Idle autosave unchanged.
+## Result on the same stress project (4x throttle)
+Open: 5.4 s -> 1.1 s. Save: 2.0 s -> 0.8 s (mostly the Playlist redraws that open/save trigger).
+## Regression (final build): Phase 6 loop: 6 cycles in 5.2 s, gap 0.000 s between cycles; windows Drums/Lyrics/Mixer/Piano Roll open; pattern create + undo; export of a 2-block project; all Phase 7 tests; 0 page errors; JS syntax of all 20 script blocks OK.
+## NOT done / NOT tested
+- Real OPPO A5 Pro 4G numbers (CPU/heat/battery, audio glitches, memory with many 8 s samples), real finger gestures, long-press timings.
+- Not changed (no approval / no evidence): Playlist is still drawn as one big canvas (viewport-only drawing not needed at these numbers); no cap or warning on total imported-sample memory (12 x 8 s stereo = 32 MB; fine on 8 GB, but each autosave/save copies it); `latencyHint`, Auto-Tune, PSOLA, EQ, dynamics, sample rate untouched.
+
+# FINAL REPORT (Roadmap 1-8)
+| Phase | State |
+|---|---|
+| 1 UI / mixer basics | done, phone-checked earlier |
+| 2 unified patterns (max 10, drums + melody + name + color) | done |
+| 3 Piano Roll | closed in code; key latency answer (default vs 🛡 fast) still open |
+| 4 Drums | closed in code, never phone-tested |
+| 5 Playlist + long blocks | in code, phone test pending |
+| 6 loop-restart delay | in code, gap 0 ms in headless, phone test pending |
+| 7 integration / saving / old projects | in code + tested headless; 1 real bug fixed (stale sample cache); open of old/damaged records hardened |
+| 8 performance | Playlist redraw 7-14x faster, autosave never runs during playback, open/save 2-5x faster on the stress project |
+Open decisions: (melody per block: done, see addendum); drums start 0.1 s after audio when "beatMix" is on (pre-existing, same in export); Presets / "play beat while recording" / Automation buttons still have no entry point; Phase 3 latencyHint.
+
+---
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: Phase 4 CLOSED IN CODE by user decision (no phone test yet) · Phase 5 + Phase 6 IMPLEMENTED, NOT tested on phone — user will test everything at the end)
+
+Phase order: 1-3 done · 4 closed in code · 5 Playlist+patterns DONE in code · 6 loop-restart delay DONE in code · 7 integration/saving/old projects · 8 performance/final report.
+
+# PHASE 5 (Playlist + long pattern blocks) — update entry
+Backup: `index.backup_before_phase5.html` (= Phase 4 result).
+- New helpers (main script, next to `pOn`): `patLen(pi)`, `blkLen(b)`, `blkAt(bar,lane)`, `blkFree(nb,len,skip)`, `blkNextFree`, `blkCopyEnd`.
+- Rule: one block per time position (engine `blockFor` plays one block per bar), so blocks may NOT overlap, in any lane. Moves stop at the neighbour; add/clone/paste refused or moved to the next free bar with a toast.
+- Long blocks: hit-testing everywhere (long-press move, double-tap menu, box selection, selection outline) works on ANY bar of the block; moving keeps the grab offset; `endSecs/endBars` count the full block length (export/loop end); group Clone uses block length; group paste shifts to the first free place (toast says by how many bars).
+- Single block selection: long-press highlights it (reuses `MSEL`, flag `single`).
+- Paste of a single block now remembers WHICH pattern was copied (`PATCB={pn}`; before it pasted the currently selected pattern). Change-pattern is refused if the longer pattern would overlap the next block.
+- Drag-copy (assumption: roadmap text was not attached): block menu `⧉ نسخ بالسحب` arms one copy-drag (`window.PCOPY`); next long-press+drag shows a dashed ghost (`window.PGH`) and leaves the original; release places the copy if free.
+- Names: block menu `🏷 غيّر اسم الباترن` (uses new `UP.rename(i)`, a prompt); block menu title shows range and length.
+## Tests (headless Chromium, mouse emulation, NOT the phone): 19/19 pass (script t_p5): block coverage, endBars, move by 2nd bar, no-overlap drag, lane change, double-tap on 3rd bar, clone next free (9), paste shift (12), add refused in small gap, box selection, drag-copy, group paste shift, 0 page errors.
+## NOT tested: real finger gestures, undo/redo of these actions beyond existing `commit()`, old projects that already contain overlapping blocks (later start still wins).
+
+# PHASE 6 (loop-restart delay) — update entry
+- Measured cause (old file, headless): restart began AFTER the end, then `playMix` re-prepared and scheduled +0.15 s: gap 158 ms per loop and the drum steps around the boundary were lost (220 ms hole).
+- Fix: look-ahead restart. A 25 ms interval in the loop IIFE schedules the next cycle 0.3 s before the end at the exact end time (`playMix(atT)`; old sources get `stop(at)`, old drum scheduler keeps running until the new one starts via end-token `beatMe/beatOld`, backing stops at the new start). `tlStart/phT/metronome` switch at the exact moment (`window.__loopAhead` guard prevents a double restart). Stop (`stopP`) also kills the old tail (`oldTail`).
+- Result (same test, new file): gap 0.0 ms on every loop, drum grid continuous, no duplicated steps; stop inside the look-ahead window leaves nothing playing; loop OFF still stops at the end; 0 page errors.
+- Not changed: when "beatMix" is on, drums/backing start 0.1 s after the audio (`startBeat(at+0.1)`), pre-existing behaviour, same every cycle. Tell me if you want it aligned.
+- NOT tested: real audio on the OPPO (headless has no hardware), loop with backing track/melody/automation, very long projects, background/screen-off.
+
+# PHASE 4 closing note
+Closed in code by user decision; phone test of Phase 4 still pending (see handoff list).
+
+---
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: Phase 3 closed in code / awaiting phone check of latency; Phase 4 IMPLEMENTED, NOT closed — needs phone test)
+
+## Target device (researched, GSMArena + OPPO pages)
+OPPO A5 Pro 4G (CPH2711): Qualcomm Snapdragon 6s 4G Gen1 (SM6115, 11 nm), CPU 4x Cortex-A73 2.1 GHz + 4x Cortex-A53 1.8 GHz, GPU Adreno 610, 8 GB LPDDR4X, UFS 2.1, 6.67" 720x1604 IPS 90 Hz, dual stereo speakers, Android 15 / ColorOS 15, IP69. Consequences used in design: modest CPU -> canvas drawing only for the visible window (no per-step DOM), 8 s cap per imported sample, up to 2 channels stored. Not verified: Chrome/WebView audio latency of this phone, ColorOS background-kill behavior of the installed PWA.
+(There are other phones called "OPPO A5 Pro" with Dimensity chips; the roadmap device is the 4G Snapdragon one.)
+
+## Phase order
+1 DONE · 2 DONE · 3 CLOSED IN CODE (latency item needs phone confirmation, see below) · 4 Drums IMPLEMENTED, untested on phone · 5 Playlist+patterns · 6 loop-restart delay · 7 integration/saving/old projects · 8 performance/final report.
+
+# PHASE 3 closing note
+Closed by the user's request. Everything codeable is done (see the Phase 3 entry). Remaining, only on the phone: confirm the key-press feel; if still late, switch the existing 🛡 mode to `fast` and/or approve changing the default `latencyHint` (technical conflict explained in the Phase 3 entry). No code change was made to latencyHint.
+
+# PHASE 4 (Drums) — update entry
+Backup: `index.backup_before_phase4.html` (= Phase 3 result).
+
+## Items vs reality
+| # | Item | Status |
+|---|------|--------|
+| 1 | 4 bright bars + 4 shaded bars | DONE (bright = max(4, ceil(len/4)*4), then 4 shaded; verified visually) |
+| 2 | Horizontal drag reveals 4 new bars each time | DONE (view range +4 when the end is reached; tested 8 -> 12) |
+| 3 | Pan in 4 directions | DONE (drag on grid = horizontal+vertical, drag on names = vertical) |
+| 4 | Keep drawn items on pan / range change | DONE (tested) |
+| 5 | Save real length and drawn bars | PARTIAL: real length = last bar containing a step (derived, saved with the steps). The view range (empty extra bars) is NOT saved, it resets to bright+4. A trailing silent bar cannot be expressed |
+| 6 | Long-press + drag paints steps | DONE (260 ms long press; first cell decides paint/erase; dragging back shortens) |
+| 7 | Works on all sounds | DONE (all rows, default and imported) |
+| 8 | Number of steps follows drag distance | DONE |
+| 9 | Remove Auto Fill Row | DONE (block and handlers removed) |
+| 10 | `＋` button under the list imports a phone sound; new sounds go above the `＋` | DONE (tested with a real file chooser) |
+| 11 | Keep original file name | DONE (shown without extension, full name kept in `PAT.cs[].fn`) |
+| 12 | Double-tap name -> Replace Audio / Delete / Step Resolution | DONE. Delete on a built-in sound only removes its replacement; built-in sounds cannot be deleted (use mute) — decision, change if you want |
+| 13 | Resolution options incl. every 2 and every 4 steps | DONE (1, 2, 4, 8, 16; per sound) |
+| 14 | Long-press name + drag to reorder | DONE (edge auto-scroll while dragging) |
+| 15-17 | Drums on unified patterns, several drum patterns, bars per pattern kept | DONE (rows live in `PAT.bank[i]`, new/cloned patterns get the custom rows) |
+| 18 | No auto add to Playlist | DONE (Phase 2) |
+
+## Data / code changes (index.html)
+- `PAT.cs` custom sounds list, `PAT.ord` row order, `PAT.sm[id]={res,k}`; audio data in global `CSB[key]={sr,ch:[Float32Array],v}` saved in the project record as `csb` (new field; old projects load with none). Step arrays can be any multiple of 16; old 16-step patterns unchanged.
+- New `<script id="drumEd">`: canvas editor replaces the DOM grid (`renderSeq`, `seqCur`, `audition`, `RWX` overridden/wrapped), `hitRow` plays sample or synth.
+- `playStep` rewritten: uses `UP.blockFor(bar)`, so a pattern longer than 1 bar plays across the following bars; custom sounds route to the `perc` mixer channel.
+- Playlist blocks are drawn as wide as the pattern length with all steps.
+- Row editor: Auto Fill removed; shift/double/clear/random work with long patterns; empty sound selector hidden for imported sounds.
+- **Preview**: when the Playlist has no pattern blocks, the Drums ▶ and the Piano Roll ▶ play the selected pattern's drums (looping its length) via `window.__prevPat`. This also closes the Phase 3 gap (drums were silent without a Playlist block).
+
+## Tests (headless Chromium, mouse/touch emulation, NOT the phone)
+Tap toggle; long-press paint 10 steps; drag back erases; 14 horizontal pans (view 8->12, content kept); length 6 bars; vertical pan; real file-chooser import of a .wav (name kept, row above `＋`); double-tap menu (3 actions); resolution 4 painting (steps 0,4,8); reorder with auto-scroll; playback over a multi-bar block (bar offsets correct, silent bars silent); preview only with flag; save pack/unpack round trip (11025 samples); new pattern gets custom row; delete removes row and bank data; Phase 1/2/3 regressions; 0 page errors; JS syntax OK.
+## NOT tested
+Real finger gestures on the OPPO (long-press timing vs scroll feel), performance with many bars/sounds on the A73 CPU, audible playback of imported samples (only scheduling verified), export (WAV render) with custom sounds / multi-bar patterns, full save-reopen through the real dialog, old project files from earlier versions.
+## Known limits
+- Playlist: clicking in the 2nd+ bar of a long block is treated as an empty bar; moving/deleting a long block is Phase 5. Overlapping blocks: a block starting on a bar overrides an earlier long block.
+- Imported sounds are cut at 8 s and stored as max 2 channels at their original sample rate.
+- Undo does not restore audio buffers of deleted imported sounds (the sound data stays in memory until reload).
+- `R.from` ("enters from bar N") still counts global bars.
+
+---
+
 # AS.studio — PROJECT_STATE (CURRENT STATUS: Phase 3 IN PROGRESS — about 85%, NOT closed)
 
 ## Phase order (Roadmap) and status
