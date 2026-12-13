@@ -1,3 +1,148 @@
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M3 CLOSURE REVIEW DONE (desktop Chromium only) — awaiting your review and explicit approval before M4**)
+
+# M3 CLOSURE REVIEW (three points) — index.html sha256 181dceed15d9b6d65896602bb3be8ec9f02abda26f2572f417f2053daba42600
+Starting point: the M3 build (71c39eab0397a1c05df56221af9723894f51d286cf56166ca8ae8abca40b32f, kept in AS_M3_BACKUP.zip, unchanged). Patch: M3C_DIFF.patch (M3 -> closure), script patch_closure.py. Project storage format, Audio Engine, Auto-Tune, EQ, Mixer, Export, old-project behaviour and the conversion mechanism were NOT touched.
+
+## 1. Pattern resize / clip overlap  (real defect, fixed)
+Cause: a pattern's length = max(drum steps length, melody bars if the pattern has notes and per-block melody is ON). Any edit of those (a drum step in a later bar, the first Piano-Roll note which brings the default 4 bars, the bars selector, the per-block-melody switch, hum import...) changes the length of EVERY clip that points to it; nothing re-checked the same-track overlap, so clips of one track could end up overlapping and sounding twice.
+Fix (central, no per-editor patches): every edit ends in commit(); `snap()` now carries `ov` = list of same-track overlaps (`tkOv()`, new system only). If a commit introduces an overlap that the previous history state did not have, the edit is CANCELLED: the previous state is restored (`restore(hist[hi])`), no history entry is added, toast "⚠ التعديل اتلغى: الباترن X هيبقى N ميزان وهيتداخل مع باترن تاني على نفس التراك … قصّر الباترن أو حرّك المقطع التاني". Nothing is moved, deleted or merged; clips keep pointing at the shared pattern; overlaps between DIFFERENT tracks stay allowed; old projects (tk=0) are untouched (no guard); a pre-existing overlap (e.g. from an old conversion) is not blocked, only NEW ones. Undo/Redo and project open do not run the guard. Consequence to know: adding the first melody note (default 4 bars) to a 1-bar pattern whose clips sit back to back is now refused until you set the melody to 1 bar or move the neighbours.
+Tests: t15a_resize_guard 11 (M3 build 5/11 -> closure 11/11).
+
+## 2. Pattern deletion  (finding: not what the previous report said; NOT changed - decision needed)
+What the code really does: the old "delete -> clips go back to Pattern A" handler (~line 1295) is DEAD code (the pattern bar is re-bound by the Patterns module; there is no delete button in the bar; verified in t15b). The only live delete is Patterns sheet -> Delete (two taps) = `UP.del()`, which REMOVES the Playlist clips of the deleted pattern (toast "removed N from Playlist"), re-indexes the clips of later patterns, keeps every other clip untouched. My previous report ("deleting a Pattern returns its clips to A, may create an overlap") was therefore wrong; sorry. Because clips are only removed and others only re-indexed, deletion can never create an overlap (tested).
+What was fixed (safe, no semantic change): UP.del was not all-or-nothing - an exception in the middle (after the pattern and its clips were already spliced out) left the project half deleted. It is now wrapped: on any exception the whole PAT is restored from a snapshot taken before, with a toast "⚠ حذف الباترن فشل — المشروع رجع زي ما كان". Undo/Redo restore the exact previous/next project (tested), save/reopen identical.
+Decision for you (not taken by me): your rule "never delete clips" differs from the approved delete behaviour (clips of a deleted pattern disappear). Options: (a) keep as is (undoable, count shown); (b) refuse deleting a pattern that still has clips (message with count) - safest data-wise; (c) re-point its clips to another pattern - needs a rule for same-track overlaps and for which pattern, i.e. a design decision. I recommend (b) if you want zero clip loss. Waiting for your choice.
+Tests: t15b_pattern_delete 7 (M3 build 6/7: failure injection left a half-deleted project; closure 7/7).
+
+## 3. t11g flaky test  (real product latency, fixed; assertions untouched)
+Reproduced deterministically under load (single-core box, 1-2 busy loops): M3 0/7 clean runs, M2 reference 1/3 clean (so pre-existing, not M3), no load 3/3 clean. Failing assertion only for the 'close' and 'pattern' variants: "the pending hit is NOT heard after the stop". Cause: the Preview detected "editor closed / pattern changed" only from its own polling timer (alive() in setInterval), so the gate that silences scheduled-but-not-started hits closed one timer tick (+ load delay) after the user action; with a 70-90 ms look-ahead a busy main thread let the hit start first (the 'stop' variant, already synchronous, never failed). It is a real latency on a slow phone, not only a test artefact.
+Fix: stop the Preview synchronously at the source: `sel()` (pattern change), `toggleWin('beat',false)`, `FW.closeOthers` (closes Drums window and the Roll). Results (results_t11g_load.txt): closure build 5/5 at load1 and 5/5 at load2, all 20/20. t11b 54/54, t11f 19/19, t11g 20/20 unchanged assertions.
+
+## Tests on the closure build (results_m3c.txt, desktop Chromium)
+t7a 3, t7b 16, t7c 10, t7d 6, t8a 4, t8h 6, t9a 6, t9d 10, t9i 2, t10a 23, t11a 6, t11b 54, t11c 5, t11e 2, t11f 19, t11g 20, t12_golden 4/4, t13 14, tM1 19, t14a 18, t14b 8, t14c 14, t14d 7, t14e 6, t15a 11, t15b 7, t16 6/6 (vs frozen M2). t11d (M4) unchanged 2/5. Perf: same as M3/M2 (create 5 ms, drawPL 8-9 ms, 200 moves 1.5 s, save 105-110 ms, open 125 ms, playStep 67-73 us). Page errors 0. A one-off t15b undo mismatch during development was the TEST comparing the selected-pattern index (selection is only part of history when something commits); fixed in the test by committing after selecting, not an app defect.
+Not run: t9b, t9c, t10b, t8d, t8e (no historical builds); t16 vs real M0 baseline.
+Remaining limits: see M3 section below. Needs the phone: see PHONE_TEST_M3.md (items 11-13 added).
+
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M3 DONE (desktop Chromium only) — awaiting your review and explicit approval before M4**; phone test on the OPPO A5 Pro 4G is postponed to the end of the agreed phases)
+
+# M3 — DONE (several Clips per Track + per-Track overlap check). index.html sha256 71c39eabb0397a1c05df56221af9723894f51d286cf56166ca8ae8abca40b32f (starting point M2 = 5b0c5d48902ab987678d284ac40942ccdcc9dad555e23c547d1e4c3e467ee1f3, verified before any edit). Patch: M3_DIFF.patch (162 lines). Reproducible patch script: patch_m3.py (applies to the M2 file).
+
+## Original problem
+A Playlist block was identified by its START BAR (`PAT.on` = start bars, `PAT.ln[bar]`, `PAT.pn[bar]`) and `blkFree` checked overlap against ALL tracks. So (a) two clips could never start on the same bar on different tracks, (b) a clip on track 2 could not overlap one on track 1, (c) playback (`blockFor`) returned ONE block per bar. This was the real cause of t11c ("no room for drums"). Editing only the UI was not enough: data layer, overlap check, playback, drawing, selection and save all assumed one block per start bar.
+
+## Approved design (no new storage system)
+Same three fields (`PAT.on`, `PAT.ln`, `PAT.pn`), only the KEY changed in the new mode:
+- Old projects (`PAT.tk===0`): key = start bar, exactly as before (global overlap check, later start wins on overlap).
+- New system (`PAT.tk!==0`; `projNew` sets `PAT.tk=1`): key = `bar + lane/1024` (exact in floating point; lane < 1024). `barOf(k)=Math.floor(k)`, `keyOf(bar,lane)`, `pLane(k)` reads the lane from the key (fast, no string-key lookup) and falls back to `PAT.ln` for integer keys (lane 0 and legacy), `pnOf(k)=PAT.pn[k]`. Two clips may share a start bar on different tracks; overlap is checked per track only (`blkFree(bar,len,skipKey,lane)`, `blkNextFree(...,lane)`).
+- Clip duplication / move / copy / group paste / Clone-next-to / "change pattern" never create a Pattern (`PAT.bank` untouched). Pattern clone() (Patterns sheet) is a separate operation and was not touched: new independent pattern, existing clips keep pointing at the original.
+- Playback: new `UP.blocksFor(bar)` returns EVERY block covering the bar (old mode: exactly `[blockFor(bar)]`). `playStep` loops over them (drum rows + `mbStep`), `mbPartial` (start from the middle) loops over them (`mbPartial1` = old body), `seqCur` picks the block of the selected pattern. `playStep(...,view)` (M2 Preview) and the `view` parameter are untouched; Preview never calls `blocksFor`/`blockFor` (tested).
+- Flag handling (same pattern as `PAT.mb`): `projOpen` sets `PAT.tk=0` when the saved project has no `tk` (M2 and older projects) — NEVER converted automatically; `projNew` sets 1; `projSave` stores 1 for a session that never set it (fresh start). A project saved by M3 carries `tk`.
+- Manual conversion (Patterns sheet, new button "🧩 مقاطع متعددة لكل تراك": OFF for old projects): `tkConvert()` shows the REPORT first (number of blocks, same-track conflicts and where each one moves, cross-track overlaps that will now sound together), cancel changes nothing and writes nothing; confirm first saves a copy `"<name> (قبل التحويل)"` (numbered if it already exists; if the copy cannot be saved the conversion is cancelled), then converts: no block is deleted or merged, a same-track conflict moves the LATER block to the nearest free track, then `commit()` so in-session Undo restores the old state. The copy opens as the exact old project. This is the only conversion mechanism; no automatic one.
+- Edited code paths (all in index.html): helper block + movePat/blkAt/blkFree/blkNextFree/blkCopyEnd/pLane, endSecs, drawSel/selIn/grpStart/grpPut/Clone-group, patMenu (add/paste/clone/change pattern/phT), long-press drag object (`pdrag.k`), drawPL loop (`blkKeys`), playStep, mbPartial(+mbPartial1), blocksFor/UP/UPD exports, seqCur, projNew/projOpen/projSave, Patterns sheet button + `tkPlan`/`tkConvert`.
+- NOT touched (diff-verified by function list): Audio Engine, AudioWorklet, Auto-Tune, EQ, Mixer/Inserts/FX, recording, export code, M2 Preview system, M1 instrument resolution, `view` parameter of playStep, golden_m0.json, all older backups.
+
+## Tests (desktop headless Chromium; NOT the phone)
+Baseline on M2 first (results_m3_base.txt): same as the documented M2 state (t11c 2/5, t11d 2/5, all others green; t11g is intermittent 19/20-20/20 under load, also on M2).
+New M3 tests (t14_common.js shared scene): t14a_multiclip_track 18 (several clips per track; refusal on create/move/drag-copy/group paste on the SAME track; other-track overlap allowed; delete; shared pattern edit heard by all clips; clip duplication makes no pattern; clone() independence both directions) · t14b_save_restore 8 (save/New/open/save/open identical; saved tk=1; real page reload; undo/redo) · t14c_legacy_conversion 14 (old project renders the SAME event stream on M2 and M3; not auto-converted; saves as old; report content; cancel; copy; no block lost; restore copy; reopen; undo) · t14d_playback 7 (export: all clips == union of every clip alone; lane mute; coverage geometry; REAL-TIME playback bars 1-4 vs independent model; start from the middle) · t14e_preview_independent 6 (Preview never touches the Playlist).
+Before (M2 build, results_m3_before_new.txt): t14a 12/18, t14b 5/8, t14d 2/7 (with a shim), t14c/t14d need `UP.blocksFor`/conversion (absent in M2); t11c 2/5. After (M3): 18/18, 8/8, 14/14, 7/7, 6/6, t11c 5/5.
+Regression on the final M3 build (results_m3.txt): t7a 3, t7b 16, t7c 10, t7d 6, t8a 4, t8h 6, t9a 6, t9d 10, t9i 2, t10a 23, t11a 6, t11b 54, t11c 5, t11e 2, t11f 19, t11g 20 (one of 5 runs 19/20, the same intermittent timing assertion also seen once on M2 — see Known issues), t12_golden 4/4 (G1 1e-5, G2 bit-identical, G3 only inside the M1-allowed windows, G4 1e-5), t13 14, tM1 19, t16 6/6 (run against the frozen M2 build as reference because the M0 baseline build is still not available). t11d (M4) unchanged 2/5, see below.
+Page errors: 0 in every run.
+
+## Performance (desktop, tM3_perf.js, 150 clips, results_m3_perf.txt; M2 vs M3, 3 runs each)
+create 150 clips 7-10 ms vs 5-6 ms · drawPL 8-9 ms vs 8-11 ms · UP.blocksFor x1000 14 ms vs 24-29 ms (+~0.01 ms per call) · 200 drag-moves (each redraws) 1.35 s vs 1.8-1.9 s (about +2-3 ms per move) · save 125-133 ms vs 125-137 ms · open 154-173 ms vs 169-176 ms · playStep 75 µs vs 74-76 µs · heap identical. t8b/t8f/tM2_perf: same as M2. A first version of M3 had drawPL 4x slower (string-key lookup of fractional keys); fixed by deriving the lane from the key.
+
+## Known issues / limits (not fixed on purpose)
+- t11d (paste at the tapped place, Piano Roll note copy/paste) is M4, unchanged and still 2/5. Its probe prints block keys as bars, so with the new keys the printed "bar" of non-lane-0 blocks is fractional; its assertions fail for the same M4 reason as before.
+- Overlap is prevented on create/move/copy/paste/clone/change-pattern. Making an existing pattern LONGER (editing) so that it runs into the next clip of the same track is not blocked (same as before M3); both clips then sound.
+- Deleting a Pattern remaps its clips to Pattern A (unchanged behaviour); this can create a same-track overlap if A is longer.
+- t11g_drums_cancel assertion "pattern: the pending hit is NOT heard after the stop" is timing-sensitive on a loaded machine (seen 19/20 on M2 once and on M3 in 2 of ~8 runs); 20/20 when run alone most times.
+- Not run (no historical builds): t9b, t9c, t10b, t8d, t8e (as in M1/M2), t16 vs the real M0 baseline.
+- Projects saved by M3 (tk=1) opened in an OLDER build would read the fractional keys as bars: do not take M3 projects back to M2 or earlier (old projects open fine in M3).
+- Stale files from an earlier unfinished M3 attempt were found in the work folder (index_m3.html and t14a_multi_clip.js / t14b_persist_legacy.js / t14c_playback.js / t14d_perf.js, results_m3_*.txt of that attempt); they were NOT used and are NOT in the backups.
+
+## Needs the phone (PHONE_TEST_M3.md; postponed to the end)
+Finger gestures for long-press drag / drag-copy on the same bar on two tracks, readability of two overlapping clips on different tracks, the conversion dialog on a small screen, performance on the OPPO A5 Pro 4G.
+
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M2 DONE — awaiting your phone test (end of the agreed phase group) and explicit approval for M3**)
+
+# M2 — DONE (independent Preview for Piano Roll and Drums). Desktop Chromium only; NOT tested on the OPPO A5 Pro 4G (deferred by the user to the end of the phase group).
+Start point verified: uploaded index.html / PROJECT_STATE / SESSION_HANDOFF / PHONE_TEST_M1 are byte-identical to AS_M1_BACKUP.zip (SHA256SUMS all OK, tests folder identical to tests_phase7_to_M1.zip). A frozen read-only copy of M1 was kept and compared against.
+
+## What changed (index.html only; sha256 5b0c5d48902ab987678d284ac40942ccdcc9dad555e23c547d1e4c3e467ee1f3; M1 was 21757ff2be0adcf3884086f8f512714d0bea3a6b5e3bce1c0f24b992a13b8d81; patch: M2_DIFF.patch)
+1. `playStep(c,M,n,st,bar,t,view)` — optional 7th argument. With `view` omitted/undefined the old body runs untouched (Export, Playlist, startBeat call it with 6 args). With `view={k:'roll'|'drums',pi,L,nodes}`: roll => only the melody of pattern `pi` (instrument/envelope of that pattern, M1 optional args kept), drums => only the rows of pattern `pi`. The editor context is passed explicitly, no mutable globals.
+2. New `window.PV` module (one `<script>` block at the end): own scheduler (30 ms tick, 0.15 s look-ahead), own clock `PV.t0`, own generation token (every callback checks it; stop/restart invalidates old ones), own melody-node list, own Drums step-cursor (canvas) and Roll playhead. It never touches `beatOn`, `cur`, `tlStart`, `phT`, scroll, LOOP, mixer or project data.
+3. Roll ▶/■ (`data-pl` in openRoll) and Drums ▶/■ (`beatBtn`) now call `PV.toggle('roll'|'drums')` instead of the song transport. Roll button label and playhead follow the Preview. `seqCur` has a Preview branch first, song branch unchanged.
+4. Song running when ▶ is pressed: the existing pause path `__asPlayToggle()` is used (position saved in phT, `uStop` set => NO auto-resume, also not by Auto-repeat). Stopping Preview leaves the song paused where it was; pressing Play resumes from that saved position.
+5. Starting the song (`startBeat`, `playMix`) or recording stops any Preview first (wrappers, no-op when no Preview). Preview also stops when the editor closes, when the selected pattern changes, or when recording starts.
+6. Removed the two old click hooks that set `window.__prevPat` (they made Preview ride on the song transport). `blockFor` itself is untouched.
+7. Documented M0 defect fixed: ■ in Roll with Auto-repeat. Cause: Preview used the song transport, so the loop supervisor (`restart()` / `was&&!uStop&&LOOP&&raw`) restarted playback after the stop. Preview no longer sets beatOn/cur, so the supervisor never sees it.
+
+## NOT touched (verified by diff): audio engine, AudioWorklet, Auto-Tune, EQ, Mixer/Inserts/FX, recording, export, save format, Playlist/Patterns structure, sample rate/quality settings. Project format unchanged, no new project fields.
+
+## Tests (desktop headless Chromium)
+- t11b 54/54 (M0 assertions unchanged: was 1/13 in M1; plus M2 extension). t11f 19/19 (new).
+- Regression: t7a 3/3, t7b 16/16, t7c 10/10, t7d 6/6, t8a 4/4, t8h 6/6, t9a 6/6, t9d 10/10, t9i 2/2, t10a 23/23, t11a 6/6, t11e 2/2, t13 14/14, tM1 19/19 — all identical to M1. t11c 2/5 and t11d 2/5 unchanged (their SPEC failures belong to M3/M4, not fixed on purpose).
+- t12 golden: G1, G2, G4 within tolerance; G3 changes only inside the allowed M1 windows (21/34, max diff 574.187 — identical numbers to the M1 build). golden_m0.json sha256 dd6b6830… unchanged, not regenerated.
+- t16 optional params: 6/6 but run against the frozen M1 build because the M0 baseline build was not provided (not the same reference as in M1).
+- Perf (results_m2_perf.txt, desktop, noisy): start latency median ~115 ms in both builds; stop-click handler cost 0.9 ms (M1 ~9 ms); 8 s steady task/script time and heap comparable; song `playStepUs` 69.7 -> 69.1 (no change); 0 leaked timers/rAF after 10 cycles.
+- NOT run: t9b, t9c, t10b (need old backup builds). tM2_perf's "audible tail" column was unreliable and is not reported.
+
+
+## M2 FOLLOW-UP — cancel Drums hits that were scheduled but not started (DONE, desktop only)
+Problem: after ■ / closing the editor / changing pattern, drum hits already scheduled inside the 0.15 s look-ahead still sounded (`hitRow` returns no handle). Proven first: new test t11g FAILED on the previous M2 build (rms 0.218 still heard 40 ms after ■, same for close and pattern change).
+Fix (index.html, 2 spots, Preview only): in `playStep`'s `view.k==='drums'` branch the destination is `view.g(M[...])`; `PV.start` creates `view.g` = one `GainNode` per mixer destination, owned by that Preview run (marked `__pvGate`). `PV.stop` (the single exit used by ■, editor close, pattern change, song/record start, restart) fades the gates to 0 over 10 ms and detaches them 60 ms later, so hits not yet started are silenced and nothing from an old run can leak into a new one (a restart builds new gates). `hitRow`, `hit2`, the mixer, the engine, Playlist, recording and Export are untouched; `playStep` without `view` is byte-for-byte the old path (Playlist drums still go straight to the mixer inserts, verified by t11g).
+Bound: ■ is silent within ~40 ms in the test; editor close / pattern change are detected by the 30 ms Preview tick, so silent within ~70 ms. Hits already sounding at ■ are faded in 10 ms (no click).
+Tests: t11g 20/20 (new; real audio RMS via a tap on everything feeding ctx.destination; pending hit proven to exist at stop time; stop / close / pattern change; restart after stop audible and from the start; every Preview hit goes through the gate; Playlist drums bypass the gate and stay audible after a Preview). Previous build: 14/20. Re-run after the fix: t11b 54/54, t11f 19/19, t11a 6/6, t11e 2/2, t7a-d, t8a, t8h, t9a, t9d, t9i, t10a, t13 14/14, tM1 19/19 all unchanged; t11c 2/5 and t11d 2/5 unchanged (M3/M4); t12 G1-G4 identical to M1 (G3 21/34, max diff 574.187; golden_m0.json untouched); t16 6/6 vs frozen M1 (M0 baseline build still not provided). Perf re-probe is noisy; the untouched song path moved as much as Preview did (no attributable change).
+M2 is CLOSED. Not started: M3.
+
+## Known limits / deferred (NOT implemented, outside M2)
+- (RESOLVED in the M2 follow-up below) drum hits inside the look-ahead window could not be cancelled.
+- Preview ignores Playlist lane mute (no lane) and applies the existing melody-mute `PAT.mm` / drum-mute `PAT.pm`; rows with a start bar (`R.from`) follow the old absolute-bar rule.
+- Preview is refused while recording. `ctx.onstatechange` auto-resume does not cover Preview (AC() is outside M2): if Android interrupts audio mid-Preview, press ▶ again.
+- t11c ("no room for drums"), t11d (paste location / Roll note copy-paste) remain M3/M4 work.
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M1 DONE — awaiting phone test and explicit approval for M2**)
+
+# M1 — DONE (instrument/envelope follow the PLAYED pattern; no phantom melody). WAITING for the user's phone test + explicit approval before M2.
+index.html changed: sha256 21757ff2be0adcf3884086f8f512714d0bea3a6b5e3bce1c0f24b992a13b8d81 (M0 original: 66dfe1aba62fee283e258bfc3f40ec3532dc8133a26043d020bd1c5b60dfd2c5, kept untouched in AS_M0_BASELINE_BACKUP.zip). Net +2 lines, 9 hunks (see M1_DIFF.patch).
+Edits: (1) `melNote` three layers (L1181 classic/playInst wrapper, L1760 base, L2045 PRO wrapper) take optional `inst` (and `env` for the PRO layer); omitted/undefined => old behaviour (global `melody.inst`). (2) `proPlay`/`proMake`/`envOf` take an optional envelope source (the ADSR is stored per instrument in `melody.env` and was ALSO read from the selected melody: same defect class, so included in M1). (3) `mbStep` and `mbPartial` pass `m.inst||''` and `m.env||{}` of the pattern being played. (4) `flush()` / `afterLoad()` no longer CREATE a melody from an untouched placeholder (`{notes:[],bars:4,inst:'piano'}` while `PAT.mels[pi]` is empty); existing melodies are written exactly as before. Not touched: melPump (legacy mb=0 path), roll/live preview, mixer, Auto-Tune, engines, export `mix()` code, project format.
+Correction to an earlier statement: a pattern duplicate feature DOES exist (`clone()` inside the pattern manager, copies drums+melody independently). The M4 plan item becomes "label/document Clip copy vs Pattern copy", not "create".
+Tests (Chromium desktop, NOT the phone): t7a 3/3, t7b 16/16, t7c 10/10, t7d 6/6, t8a 4/4, t8h 6/6, t9a 6/6, t9d 10/10, t9i 2/2, t10a 23/23; t11a 6/6 (was 2/6), t11e 2/2 (was 1/2), t13 14/14 (baseline 13/14), tM1 19/19 (baseline 3/19), t16 6/6, t12 G1-G4 4/4 (G3 changed only inside the allowed windows). Still failing by design (M2/M3/M4): t11b 1/13, t11c 2/5, t11d 2/5 — identical to baseline. t8b/t8f are measurement scripts: playStepUs 94.7 (M0) vs 94.2 (M1), save 1954 vs 2026 ms, open 1993 vs 1918 ms (desktop noise level). NOT RUN: t9b, t9c, t10b, t8d, t8e (need old builds that were never provided).
+Known remaining / documented, not touched: Roll ▶/■ and Playlist cursor (M2), lane overlap "no room" (M3), paste target (M4), `openRoll` writes `inst:'piano'` onto an existing melody that lacks `inst` (changes saved JSON only if the Roll is opened on it), live roll preview and `__proHold` still use the selected melody by design.
+Backup of the M1 result: AS_M1_BACKUP.zip (independent of the M0 archives).
+
+---
+
+**PLAN REV 2 — APPROVED WITH CONDITIONS (no code change yet; M1 still needs the user's explicit "go"):**
+1. Pattern = shared composing unit. Copying a Clip makes another Clip pointing at the SAME pattern (edits affect all). Copying a Pattern (independent data) is a different action; no such feature was found in the current code (grep) -> planned in M4 as a separate menu item; UI must label the two clearly.
+2. `PAT.tk`: old projects keep old overlap behaviour; new projects start on the new system; conversion is manual and explicit, shows an overlap report first, never deletes or merges a Clip, saves an automatic copy "<name> (قبل التحويل)" before converting, plus in-session undo; test: convert -> save -> reopen.
+3. WAV goldens: noise = max |window energy difference| between two renders of the same build (measured ~1e-5); tolerance = max(1e-3, 20 x noise); comparison is window by window (2000 samples), not total energy; keep the mutation-detection check; G3 may differ only inside the windows where blocks of non-selected patterns sound (mask to be defined as M1 step 0, from the baseline); any other window difference = failure.
+4. Optional `inst`/`view`/`dst` args must not change behaviour when omitted or `undefined`: dedicated regression test (t16) + goldens G1/G2/G4 + t7-t10 + t13.
+5. M1 only (instrument from the played pattern + no phantom melody). Stop and report after M1.
+6. Independent backup: AS_M0_BASELINE_BACKUP.zip (read-only, SHA256SUMS). Never replace the reference fingerprints with newer ones.
+M1 step 0 (before any code edit, tests only): G3 expected-window mask, t16, checksum guard for golden_m0.json.
+
+
+**M0 addendum (still no code change):** added `tests/t12_golden.js` + `golden_m0.json` (4 reference renders G1 legacy mb=0, G2 per-block same instrument, G3 per-block mixed instruments with pattern 0 selected, G4 swing/mute/lanes) compared by 2000-sample window energy (render noise ~1e-5, so a hash is unusable; t11a was changed from hash to window comparison). Detection verified on a throwaway mutated copy. Finding: `melNote` is a chain of THREE wrappers (L1181 classic/playInst, L1760 base, L2045 PRO) each reading global `melody.inst` — M1 must thread the instrument through all three. Another: legacy projects may contain overlapping blocks on different lanes ("later start wins"); M3 must be gated by an explicit flag so old projects sound the same.
+
+
+# M0 — failing tests for the current pattern/track/preview defects (NO code change)
+`index.html` is byte-identical to the previous build (sha256 66dfe1aba62fee28…). Added tests/t11a..t11e + t11_common.js + t11_all.sh + BASELINE_M0_*.txt. Tests assert the DESIRED behaviour (SPEC) and print mechanism evidence (probe). Headless Chromium 360x802 only — NOT the phone.
+| Bug | Test | Baseline | Proven cause (probe output) |
+|---|---|---|---|
+| Guitar sound changes after Drums | t11a | 2/6 | `melNote` reads `melody.inst` of the SELECTED pattern: guitar block rendered with `pluck` when A selected, `tri` when drums pattern B selected, `piano` after opening the Roll on B; exported WAV hashes differ |
+| Playlist cursor moves from Roll/Drums | t11b | 1/13 | Roll ▶ and Drums ▶ call the song's `startBeat()`: tlStart reset, playhead 82.5px -> moving, phT 1.5 -> 0, Playlist scroll 600 -> 0, whole song heard (other pattern's notes) |
+| (new) Roll ■ does not stop preview while Playlist loop is ON (default) | t11b | included | `stopBeat()` called directly (no `uStop`), loop restarts it; still playing 1.7 s after stop |
+| "No room for drums" | t11c | 2/5 | `blkFree` ignores lanes; `blockFor` returns one block per bar; `PAT.on/ln/pn` keyed by start bar -> guitar+drums on two tracks at the same bar impossible; export has 4 melody notes, 0 drum hits |
+| Paste fails / misplaced | t11d | 2/5 | paste target = global playhead `phT`, not the tapped cell (tap bar 7/track 3 -> pasted bar 2; stack on track 2 -> bar 3, "nearest free"); Piano Roll has no note copy/paste at all |
+| Pattern/instrument interference | t11e | 1/2 | opening the Roll on the drums pattern writes a phantom melody into data: `PAT.mels[1]: null -> {notes:[],bars:4,inst:'piano'}` |
+Older suite on the unchanged build: t7a 3/3, t7b 16/16, t7c 10/10, t7d 6/6, t8a 4/4, t8h 6/6, t9a 6/6, t9d 10/10, t9i 2/2, t10a 23/23. NOT run: t8b/t8d/t8e/t8f (perf/pixel), t9b/t9c/t10b (need backup files).
+Next: M1 only after approval of the M0 report (order and architecture in that report).
+
+---
+
 # AS.studio — PROJECT_STATE (CURRENT STATUS: FINAL POLISH ROUND DONE — stable build ready for the final phone test · Roadmap Phases 1-8 ALL IMPLEMENTED IN CODE + Playlist melody-per-block addendum DONE and tested on desktop · Phases 4-8 NOT tested on the phone — user will test everything at the end and ask for fixes)
 
 Phase order: 1-3 done · 4 closed in code · 5 Playlist+patterns DONE in code · 6 loop-restart delay DONE in code · **7 integration/saving/old projects DONE in code** · **8 performance + final report DONE in code (measured headless, not on the phone)**.

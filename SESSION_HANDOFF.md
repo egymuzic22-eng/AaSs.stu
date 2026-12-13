@@ -1,3 +1,44 @@
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — M3 closure review done; do NOT start M4 without explicit approval)
+
+State: M3 + closure review (resize guard in commit(), all-or-nothing pattern delete, synchronous Preview stop). index.html sha256 181dceed15d9b6d65896602bb3be8ec9f02abda26f2572f417f2053daba42600; M3 build = AS_M3_BACKUP.zip (71c39eab...), M2 = AS_M2_BACKUP.zip (5b0c5d48...), closure backup = AS_M3C_BACKUP.zip. Details at the top of PROJECT_STATE.md.
+OPEN DECISION for the owner: what deleting a Pattern should do with its Playlist clips (today they are removed, undoable; the old "return to A" handler is dead code). Options a/b/c in PROJECT_STATE.md section 2 - recommended (b) refuse while clips use it. Do not change it without the owner's choice.
+New facts: commit() cancels an edit that creates a same-track overlap (tkOv/snap.ov); Preview is stopped synchronously by sel/toggleWin('beat',false)/FW.closeOthers (no more reliance on its timer for those).
+Rules unchanged: one phase at a time; no phone test until the end; golden_m0.json untouched; t11d = M4 target (2/5).
+
+
+State: M3 (several Clips per Track + per-Track overlap check; PAT.tk gating; manual conversion with report/copy/undo) is CLOSED and desktop-tested. index.html sha256 71c39eabb0397a1c05df56221af9723894f51d286cf56166ca8ae8abca40b32f. Frozen M2 = AS_M2_BACKUP.zip (unchanged, index.html 5b0c5d48...), M3 = AS_M3_BACKUP.zip. Details, tests, perf, known issues: top of PROJECT_STATE.md.
+Rules still valid: one phase at a time; stop after the phase; no phone test requested now (postponed to the end of the agreed phases: PHONE_TEST_M3.md lists it); do not touch audio engine / Auto-Tune / EQ / Mixer / export without direct need; golden_m0.json never regenerated (sha256 dd6b68302f3dea5c844642ded483898444acafbf0662d67cd239a9602346b3db); preserve the `view` parameter of playStep and the M2 Preview.
+Key facts for the next session: in new projects a Playlist block KEY is bar+lane/1024 (use barOf/keyOf/pLane/pnOf, never treat a key as a bar); old projects have PAT.tk===0 and integer keys; playback must use UP.blocksFor (all blocks covering a bar). t11d (paste at tapped place + Piano Roll note copy/paste) is the M4 target and is still red (2/5).
+Next (only after explicit approval): M4.
+
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — M2 done; do NOT start M3 without explicit approval)
+
+State: M2 (independent Preview for Piano Roll / Drums, incl. the follow-up that cancels scheduled-but-not-started drum hits via a per-Preview gate) is CLOSED and desktop-tested. index.html sha256 5b0c5d48902ab987678d284ac40942ccdcc9dad555e23c547d1e4c3e467ee1f3. Frozen M1 = AS_M1_BACKUP.zip (unchanged). Backup of this state: AS_M2_BACKUP.zip. See PROJECT_STATE.md (top section) for details, PHONE_TEST_M2.md for the phone checklist.
+Rules still valid: one phase at a time; stop after the phase; no phone test requested now (user postpones it to the end of the agreed phase group); do not touch audio engine / Auto-Tune / EQ / Mixer / export / save format without direct need; golden_m0.json never regenerated; M0 baseline build is needed again for t16 (not provided in M2).
+Next (only after explicit approval): M3.
+
+# AS.studio — SESSION_HANDOFF (READ THIS FIRST — M1 done; do NOT start M2 without explicit approval)
+
+**M1 is implemented and tested on Chromium only. See the M1 section in PROJECT_STATE.md. Attach: index.html (M1), PROJECT_STATE.md, SESSION_HANDOFF.md, tests zip. Reference files that must never be replaced: AS_M0_BASELINE_BACKUP.zip, AS_M0_BACKUP_ADDENDUM.zip, tests/golden_m0.json (sha256 dd6b68302f3d...). Next (only after the user's phone test and explicit approval): M2 independent preview transport. Plan rev 2 conditions still apply (PAT.tk gating, window-by-window WAV goldens, optional args must not change old behaviour).**
+
+**PLAN REV 2 APPROVED WITH CONDITIONS — see PROJECT_STATE.md top section. Do NOT start M1 until the user explicitly says so. Keep AS_M0_BASELINE_BACKUP.zip untouched; never regenerate golden_m0.json from a newer build.**
+
+
+**M0 addendum:** tests zip is now `tests_phase7_to_12.zip` (adds t12 goldens). Waiting for the user's explicit approval of the UPDATED plan (rev 2) before M1. Still no code change.
+
+
+Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md + tests zip. **M0 is done: only tests were added (tests/t11*), no code change.** Do NOT start M1 or any fix until the user explicitly approves the M0 report.
+## Rules set by the user for this work
+- One phase at a time; after each phase: report + a build ready for the OPPO A5 Pro 4G, then STOP and wait for approval (Chromium results are not proof for the phone).
+- Keep t7–t10; t11 SPEC lines must turn green phase by phase; after every phase run regression, save/open/export tests, and "10 editor switches change no project data".
+- Do not touch Auto-Tune, EQ, Mixer, effects, audio engine, recording/export beyond what a change strictly needs; do not widen scope without approval.
+- Project system stays; any new project field is optional, with a tested safe migration; old projects must open, save and export exactly as before.
+- Keep the composing flow: choose the current pattern, open Piano Roll/Drums inside it, go back to the Playlist and place it.
+## Test notes
+t8a, t9d, t9i open /home/claude/index.html regardless of the argument. t9b/t9c/t10b need the backup files.
+
+---
+
 # AS.studio — SESSION_HANDOFF (READ THIS FIRST — updated after Final polish round; build is ready for the final phone test)
 
 Attach index.html + PROJECT_STATE.md + SESSION_HANDOFF.md. Backups: index.backup_before_phase1..8.html (phase7 = Phase 6 result, phase8 = Phase 7 result). Status: **all 8 roadmap phases are implemented in code; the user will test on the OPPO A5 Pro 4G at the end, then ask for fixes.** Details and numbers in PROJECT_STATE (Phase 7, Phase 8, FINAL REPORT).
