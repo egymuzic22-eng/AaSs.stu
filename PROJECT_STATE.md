@@ -1,4 +1,96 @@
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M4 DONE (desktop Chromium only) — awaiting your review and explicit approval before any next phase**)
+
+# M4 — Paste at the tapped place + Piano Roll note copy/paste — index.html sha256 7454d9c53e0626aaee4b044e13a324e346b53a712a78cf51bbfe4a9c43d0b37b
+Base: Playlist->Editor build 7568d98ea7822265a5796d7519337523f0cfa14fa2377a165e77280e25e8bcc5 (frozen in AS_M4_BASELINE_BACKUP.zip, taken before the edit per the project's pre-phase backup policy; no other backup made). Patch: patch_m4.py. Desktop headless Chromium only — NOT the OPPO A5 Pro 4G.
+
+## What changed (index.html only, 5 spots)
+- Paste of a copied Clip on an EMPTY cell now lands on the TAPPED bar and track (menu entry "📋 لصق هنا (ميزان N · تراك M)"). Before: it landed at the cursor bar. If that cell is covered by a longer clip or already holds a clip it overlaps/stacks (M3-FL rules). Menu opened ON a clip: "📋 لصق عند المؤشر" = cursor bar on that clip's track (unchanged meaning). Old projects (tk=0): paste still goes to the nearest free bar with the "(أقرب مكان فاضي)" note.
+- Real defect fixed: the group clipboard (GRPB) did not keep each block's track and pattern, so a group paste put every block on track 1 with pattern A. It now stores lns/pns.
+- New: "📋 لصق المجموعة هنا" on an empty cell (pasteGrpAt): first bar at the tapped bar, topmost track at the tapped track, relative tracks and each block's pattern kept, no shift, one Undo step. The old "paste at cursor" entry of the box menu is unchanged.
+- Piano Roll: new buttons "📄 نسخ" and "📋 لصق" beside "⬚ تحديد". Copy: selected notes (box select) are stored as deep copies with times relative to the first selected note (pitch, length and every field kept) in a session clipboard (window.NCLIP; not saved in the project; it works across patterns). Without a selection, copy enters select mode and says so. Paste: fresh deep copies go into the OPEN pattern, first note on the beat at the left edge of the visible area (clamped so the group fits), the pasted notes become the selection (drag to move), one history entry (Undo/Redo remove/restore exactly the pasted notes). A group longer than the pattern is refused with a message and nothing changes. Empty clipboard: message, nothing changes.
+- NOT changed: clip keys/overlap/stacking, double-tap -> editor, pattern storage and the shared-pattern / pattern-Clone policy, Audio Engine, Auto-Tune, EQ, Mixer, Export, old projects, Preview.
+
+## Tests (desktop headless Chromium; results_m4.txt)
+- t11d_paste 5/5 (was 2/5). Of the 3 documented failures: 1 was a probe-printing artifact (it printed raw keys as bars; since M3 key = bar + lane/1024) - with barOf(key) in the probe it already passed on the old build (3/5); 2 were real and are now fixed (paste at the tapped bar/track; Roll note copy/paste). t11d assertions unchanged; M0 original in tests/archive_M0_t11d/.
+- NEW t21_m4_paste 19/19: paste on empty cell, stacking, overlap onto a longer clip, on-a-clip paste, shared pattern/no pattern created, Undo/Redo/save-open, legacy nearest-free; group paste lands on the tapped bar/track with relative tracks and each pattern (before: track 1 / pattern A), group Undo/Redo; Roll: buttons, no-selection hint, empty clipboard, copy keeps relative timing/pitch/length (REAL pointer box-select on the Roll canvas), paste same pattern (independent copies), Undo/Redo, paste into another pattern changes only that pattern, overflow refused, pasted notes heard in every clip (+6 events for 2 clips x 3 notes), save-open keeps them. On the previous build t21 stops at the first Roll button (no copy/paste buttons).
+- Regression on the M4 build, all unchanged: t7a 3, t7b 16, t7c 10, t7d 6, t8a 4, t8h 6, t9a 6, t9d 10, t9i 2, t10a 23, t11a 6, t11b 54, t11c 5, t11d 5, t11e 2, t11f 19, t11g 20 (also 6/6 clean runs under 2 busy loops), t12 golden 4/4, t13 14, tM1 19, t14a 18, t14b 8, t14c 14, t14d 7, t14e 6, t15a 13, t15b 7, t16 6/6, t17 15, t18 7, t19 10, t20 13; t8b/t8f no FAIL lines. No test deleted or weakened.
+- Performance: no hot path touched (menu/gesture code and two Roll buttons); paste is O(notes); not re-measured, nothing in playStep/draw loops changed.
+
+## Known limits
+- Roll paste anchor = left edge of the visible area on the beat grid (no tap-to-place marker in the Roll); the user drags the selected pasted notes to the exact place. The Roll clipboard is per session (lost on reload), and notes cannot be cut (only copied).
+- The Roll buttons make the header one button wider on a phone (it wraps); not checked on the OPPO A5 Pro 4G. Real finger box-selection not tested (pointer events only).
+- Group paste onto a clip's cell (menu opened ON a clip) is not offered; use an empty cell or the box menu.
+- Audio clips inside a pasted group still use the old per-lane overlap bump of grpPut.
+
+## Needs the phone (PHONE_TEST_M4.md)
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **PLAYLIST->EDITOR STAGE DONE (desktop Chromium only) — awaiting your review and explicit approval before M4**)
+
+# PLAYLIST -> EDITOR stage (after M3-FL) — index.html sha256 7568d98ea7822265a5796d7519337523f0cfa14fa2377a165e77280e25e8bcc5
+Base: M3-FL build 53be302e5e9f45223ca337ecfd689d3b34c549992451b61270181400422368a0 (frozen in AS_M3FL_BACKUP.zip; no new backup made, as instructed). Patch: patch_clip_editor.py. Desktop headless Chromium only — NOT the OPPO A5 Pro 4G.
+
+## FL Studio Mobile reference (official manual, checked this session)
+Double-tapping a Clip opens the appropriate editor for the Clip type (Piano roll / Step sequencer / Automation / Wave); a short tap opens the clip controls (Copy, Del, Edit, More); tap-and-hold is the "right-click". The manual types by TRACK, and says nothing about a pattern holding both notes and steps. Not verified / not copied: single-tap on Playlist content switching an open editor.
+
+## What changed (index.html only, 4 spots)
+- patKind(pi): decides from the pattern's REAL content: melody notes -> Piano Roll; drum steps only -> Drums; both -> Piano Roll (Drums is one tab away); empty -> Drums. (Mixed/empty are AS.studio decisions: the FL manual does not define them.) Never uses the last editor, the clip name or position.
+- clipEdit(key): makes the clip's pattern the active one through UP.sel (flush + melody swap), highlights the clip, opens the editor. No pattern is created.
+- Double-tap on an existing Clip (top one, or the one reached by slow taps) opens its editor directly, no menu. Double-tap on an EMPTY cell still opens the add menu.
+- The clip menu moved to press-and-hold + release without moving (FL: tap-and-hold = context menu). Single tap stays "select / go down the stack" (M3-FL). A real drag after the hold still moves the clip.
+- Fixed a real defect: the menu item "عدّل الباترن" set PAT.pi and PAT.rows but NOT `melody`, so the Piano Roll kept the previous pattern's notes (and a later flush could write them into the new pattern). It now uses the same clipEdit path.
+- NOT changed: clip keys, overlap/stacking, pattern storage, Patterns-sheet Roll/Drums opening, Clone semantics, Audio Engine, Auto-Tune, EQ, Mixer, Export, M4 items, old projects (tk=0 use the same path).
+
+## Tests (desktop headless Chromium; results_ce.txt, results_before_ce.txt)
+- NEW t20_clip_editor 13/13 (real pointer events on the Playlist canvas): every content type from a different active pattern, 9 opens (A,C,D,E,B,D2,C3,A,D), correct editor + PAT.pi + data (Roll: melody == PAT.mels[pi]; Drums: canvas equals a reference drawn by an independent route, plus a sanity check that the check can fail), no menu, no data change, no new pattern, clip still there/highlighted after closing; menu item path; Roll edit heard in all 3 clips of the shared pattern, Drums edit in both; Undo/Redo; save -> New -> open -> double-tap; clip Clone vs pattern Clone; press-and-hold menu, real drag, empty-cell menu; stacked clips (top first, slow tap goes down). On the M3-FL build t20 fails 5/13 (the double-tap opened the menu).
+- Regression on the new build, all unchanged: t7a 3, t7b 16, t7c 10, t7d 6, t8a 4, t8h 6, t9a 6, t9d 10, t9i 2, t10a 23, t11a 6, t11b 54, t11c 5, t11e 2, t11f 19, t11g 20 (single run, no load), t12 golden 4/4, t13 14, tM1 19, t14a 18, t14b 8, t14c 14, t14d 7, t14e 6, t15a 13, t15b 7, t16 6/6, t17 15, t18 7, t19 10; t8b/t8f no FAIL lines; t11d 2/5 (M4, same 3 failures). No test changed or removed.
+
+## Known limits
+- The Roll check compares the data the Roll draws from (`melody`) with the pattern, not pixels; the Drums check compares canvases. Real finger gestures (double-tap timing, press-and-hold 420 ms) were simulated with pointer events only.
+- Press-and-hold menu is a gesture change: anyone used to "double-tap = menu" must learn it (mention in the phone test).
+- Opening a second editor while one is open, and FL's "tap Playlist content to switch the editor", are not implemented (out of scope).
+- t11g was not repeated under CPU load this stage (no Preview code touched).
+
+## Needs the phone (PHONE_TEST_PLED.md items below, at the end of the agreed group)
+1 double-tap a melody clip -> Piano Roll with its notes; a drum clip -> Drums; mixed -> Piano Roll; empty -> Drums. 2 press-and-hold a clip and lift: menu opens; hold and drag: moves. 3 double-tap speed/feel, no accidental menu. 4 edit then close: Playlist shows the same clip selected, cursor unchanged. 5 shared pattern: edit in the editor, every clip of that pattern changes.
+
+# AS.studio — PROJECT_STATE (CURRENT STATUS: **M3-FL DONE (desktop Chromium only) — awaiting your review and explicit approval before M4**)
+
+# M3-FL — DONE (FL Studio Mobile Playlist policy: same-track overlap allowed + stacking). index.html sha256 53be302e5e9f45223ca337ecfd689d3b34c549992451b61270181400422368a0
+Base: M3 closure build 181dceed15d9b6d65896602bb3be8ec9f02abda26f2572f417f2053daba42600 (frozen in AS_M3C_BACKUP.zip and AS_M3C_INDEPENDENT_BACKUP.zip, byte-verified before the edit). Reproducible with patch_m3fl.py; diff in M3FL_DIFF.patch. Desktop headless Chromium only — NOT the OPPO A5 Pro 4G.
+Reference = FL Studio Mobile (behaviour, not look), per your decision.
+
+## What changed (index.html only, ~10 spots; new system tk≠0 only)
+- Two or more Clips may overlap on the SAME track, including the exact same bar (stack). blkFree() always returns true in the new system; legacy (tk=0) keeps the old global rule.
+- Unique key per Clip: bar + lane/1024 + s/2^20, s = stack number 0..511 (exact in floating point; barOf = floor, pLane = round(frac*1024) stay right; JSON/IndexedDB round trip identical). Function keyNew(bar,lane,taken). Save format unchanged (same PAT.on/ln/pn, no new field). 513th clip on one bar+track is refused with a toast.
+- Removed the M3-closure resize guard in commit(): a Drums step / first melody note / Roll bars / per-block melody switch that lengthens a Pattern into a neighbour is now ALLOWED and both Clips play. snap().ov / tkOv() kept for diagnostics only.
+- Draw order = PAT.on order (newest on top). Picking: blkAt = top; blkPick(): repeated SLOW taps (>=380 ms, <4 s) on the same overlap go down the stack and wrap; a double-tap (<380 ms) still opens the block menu for the shown one; the picked clip is highlighted (single selection). Long-press drag uses the same pick.
+- Create / move / drag-copy / group paste / clone / menu paste: all use keyNew; no more "no room" refusal, no shift on group paste.
+- NOT changed (assumptions from FL_POLICY_PLAN.md defaults): manual conversion of old projects (conflict still moves the later clip to the nearest free track; report/copy/undo as in M3); Pattern delete (all its Clips go, other Clips and the sound list stay); M2 Preview; playStep/view args; Audio Engine, Auto-Tune, EQ, Mixer, Export, recording; golden_m0.json (dd6b68302f3dea5c844642ded483898444acafbf0662d67cd239a9602346b3db) and all old backups.
+
+## Tests (desktop headless Chromium; results_m3fl.txt, results_base.txt, results_before_new.txt)
+- Baseline BEFORE the edit (M3C suite, closure build): t14a 18, t14b 8, t14c 14, t14d 7, t14e 6, t15a 11, t15b 7, t11c 5, t13 14, tM1 19, t16 6/6, t11d 2/5 (M4).
+- After: t7a 3, t7b 16, t7c 10, t7d 6, t8a 4, t8h 6, t9a 6, t9d 10, t9i 2, t10a 23, t11a 6, t11b 54, t11c 5, t11e 2, t11f 19, t11g 20, t12_golden 4/4, t13 14, tM1 19, t14a 18, t14b 8, t14c 14, t14d 7, t14e 6, t15a 13, t15b 7, t16 6/6 (vs frozen M2), t17 15, t18 7, t19 10; t8b/t8f ran without FAIL lines (they print measurements only); t11d still 2/5 (M4 target, same 3 failures as before).
+- t14a and t15a were UPDATED because the policy changed (refusal specs became "allowed / kept / both heard / Undo exact"); originals kept in tests/archive_M3_policy/; t14_common.js __put now uses keyNew when present. No test deleted or weakened otherwise. t17/t18/t19 and the updated t14a/t15a FAIL on the closure build (before-evidence, results_before_new.txt).
+- New: t17_fl_stacking (exact stacking doubles the sound; keys; 512-stack limits at bar 0/lane 0, bar 5000/lane 1023, lane 513 incl. JSON round trip; top-first + cycling; REAL pointer taps on the canvas; save/open/undo/redo; delete/move one clip of a stack; group paste; lane mute), t18_fl_playback_overlap (offline export == union of clips, real-time and mid-start vs an independent model, coverage geometry), t19_fl_legacy_delete (old project behaves as before; manual conversion + Undo/Redo; delete Pattern with stacked clips keeps the sound list; Undo/Redo/reopen exact).
+- t11g under CPU load (1 core): load1 5/5; load2 9/11 clean on M3-FL vs 12/13 on the closure build. The failing assertion is a LIVENESS check ("was audible", rms 0) that starves with two busy loops; it also failed once on the closure build (other variant). No silence-after-stop assertion failed. Not proven to be identical rates.
+
+## Performance (desktop, 1-core sandbox, NOT the phone; tM3_perf.js 3 runs each, tM3FL_perf.js 3 runs)
+- Spread 150 clips (M3 layout), closure -> M3-FL: create 3.5-7.3 -> 0.4-1.0 ms; 200 drag moves 1.96-2.12 -> 1.84-2.16 s; blocksFor x1000 29-39 -> 22-30 ms; drawPL 9-17 -> 7.5-10 ms; playStep 82/218/82 -> 76/98/72 us; save 142-196 -> 123-164 ms; open 162-235 -> 155-205 ms. Same within noise.
+- Stacked 150 clips on 30 cells (17.3 clips per bar on average): drawPL 9-15 ms, commit 0.6-1.2 ms, 200 moves 320-540 ms, save 162-228 ms, open 130-212 ms, keyNew 0.1 ms per 100 calls, playStep about 1.0-5.6 ms per step (roughly 56-320 us per Clip per step, noisy because every hit schedules audio nodes) - cost grows linearly with the number of clips covering a bar. Phone numbers unknown.
+
+## Known limits / observations (not fixed on purpose)
+- Pre-existing, not touched: a bare Drums step commit changes a Pattern's length without calling flatten(), so the exported length may lag until a later action (save, paste, open) recomputes it. t15a calls flatten() before its audibility check and says so.
+- Leftover PAT.ln/PAT.pn entries of deleted keys stay (as before); keyNew reuses a freed key and overwrites them.
+- Exact stacking doubles the loudness of that Clip like FL (two sounds playing); no automatic gain compensation.
+- t11d (paste at the tapped place, Piano Roll note paste) is M4: still 2/5.
+- Custom imported sounds were not exercised in the delete-Pattern test (built-in rows only); real finger gestures (long-press, slow taps) not tested; no phone test.
+
+## Needs the phone (PHONE_TEST_M3FL.md; postponed to the end of the agreed phase group)
+
 # AS.studio — PROJECT_STATE (CURRENT STATUS: **M3 CLOSURE REVIEW DONE (desktop Chromium only) — awaiting your review and explicit approval before M4**)
+
+> **OWNER DECISION (after the closure review): adopt FL Studio policies completely, with the FL STUDIO MOBILE app (not the desktop program) as the reference** (policies, not look). Same-track overlap becomes ALLOWED (clips stack and both play), so the M3 same-track refusal and the resize guard are to be removed in the next phase "M3-FL". NOT implemented yet (token budget): the plan is in FL_POLICY_PLAN.md, to be executed in a NEW chat. The build in this folder (index.html sha256 181dceed15d9b6d65896602bb3be8ec9f02abda26f2572f417f2053daba42600) is still the closure build with the old M3 policy. Pattern delete: assumed to follow FL (clips of the deleted pattern are removed from the Playlist, sounds/rows stay) = current behaviour, no change unless the owner reports otherwise. Parked for later: mini Piano Roll preview inside the Drums row of a sound that was played in the Piano Roll (FL Channel Rack behaviour).
+
 
 # M3 CLOSURE REVIEW (three points) — index.html sha256 181dceed15d9b6d65896602bb3be8ec9f02abda26f2572f417f2053daba42600
 Starting point: the M3 build (71c39eab0397a1c05df56221af9723894f51d286cf56166ca8ae8abca40b32f, kept in AS_M3_BACKUP.zip, unchanged). Patch: M3C_DIFF.patch (M3 -> closure), script patch_closure.py. Project storage format, Audio Engine, Auto-Tune, EQ, Mixer, Export, old-project behaviour and the conversion mechanism were NOT touched.
